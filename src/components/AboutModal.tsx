@@ -82,7 +82,9 @@ export function AboutModal({
           </div>
           <div className="space-y-1.5 text-neutral-600 dark:text-neutral-400">
             <p className="flex items-center justify-between gap-2">
-              <span>소스 코드 (`src/`, 빌드 설정 등)</span>
+              <span>
+                소스 코드 (<code className="font-mono">src/</code>, 빌드 설정 등)
+              </span>
               <a
                 href="https://github.com/yunkon-kim/wakachi/blob/main/LICENSE"
                 target="_blank"
@@ -93,7 +95,9 @@ export function AboutModal({
               </a>
             </p>
             <p className="flex items-center justify-between gap-2">
-              <span>콘텐츠 및 데이터 (`data/`, 표현집, 팁)</span>
+              <span>
+                콘텐츠 및 데이터 (<code className="font-mono">data/</code>, 표현집, 팁)
+              </span>
               <a
                 href="https://github.com/yunkon-kim/wakachi/blob/main/data/LICENSE"
                 target="_blank"

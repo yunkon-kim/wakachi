@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Copy,
   Download,
+  ExternalLink,
   GraduationCap,
   Maximize2,
   Pencil,
@@ -32,16 +33,20 @@ import {
   customEntryToPhrase,
 } from '@/lib/customEntries';
 import { customEntryToQuizItem, phraseToQuizItem, type QuizItem } from '@/lib/quiz';
-import { speakJapanese, type InAppBrowserInfo, type SpeechState } from '@/lib/speech';
+import {
+  buildExternalBrowserUrl,
+  speakJapanese,
+  type InAppBrowserInfo,
+  type SpeechState,
+} from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
 import { joinPlainJapanese } from '@/lib/wakachi';
-import type { CategoryId, PhraseWithCategory, TripFilter } from '@/types/phrase';
+import type { CategoryId, PhraseWithCategory } from '@/types/phrase';
 
 type SavedSourceFilter = 'all' | 'custom' | 'bookmarks';
 
 export interface SavedNotebookViewProps {
-  tripFilter: TripFilter;
   tripFilterControl: ReactNode;
   customEntries: CustomEntry[];
   allBookmarkedPhrases: PhraseWithCategory[];
@@ -340,6 +345,7 @@ export function SavedNotebookView({
               activeSpeechKey={activeSpeechKey}
               speechError={speechState.errorOwner === entry.id ? speechState.errorMessage : null}
               speechHint={speechState.hintOwner === entry.id ? speechState.hintMessage : null}
+              inAppInfo={inAppInfo}
               onEdit={() => onEditEntry(entry)}
               onDelete={() => onDeleteEntry(entry.id)}
               onShowBigText={() => onShowBigText(customEntryToPhrase(entry), null)}
@@ -404,7 +410,7 @@ export function SavedNotebookView({
   );
 }
 
-interface CustomEntryCardProps {
+export interface CustomEntryCardProps {
   entry: CustomEntry;
   showSpacing: boolean;
   showPronunciation: boolean;
@@ -413,12 +419,13 @@ interface CustomEntryCardProps {
   activeSpeechKey: string | null;
   speechError: string | null;
   speechHint: string | null;
+  inAppInfo?: InAppBrowserInfo;
   onEdit: () => void;
   onDelete: () => void;
   onShowBigText: () => void;
 }
 
-function CustomEntryCard({
+export function CustomEntryCard({
   entry,
   showSpacing,
   showPronunciation,
@@ -427,11 +434,13 @@ function CustomEntryCard({
   activeSpeechKey,
   speechError,
   speechHint,
+  inAppInfo,
   onEdit,
   onDelete,
   onShowBigText,
 }: CustomEntryCardProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const chunks = buildChunksFromCustomEntry(entry);
@@ -449,6 +458,24 @@ function CustomEntryCard({
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+    }
+  }
+
+  async function handleCopyPageUrl() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 1800);
+    } catch {
+      setCopiedUrl(false);
+    }
+  }
+
+  function handleOpenExternalBrowser() {
+    if (!inAppInfo) return;
+    const externalUrl = buildExternalBrowserUrl(window.location.href, inAppInfo);
+    if (externalUrl) {
+      window.location.href = externalUrl;
     }
   }
 
@@ -527,9 +554,43 @@ function CustomEntryCard({
             </p>
           )}
           {speechError && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              {speechError}
-            </p>
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              <p>{speechError}</p>
+              {inAppInfo?.isInApp && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {inAppInfo.canOpenExternal && (
+                    <button
+                      type="button"
+                      onClick={handleOpenExternalBrowser}
+                      className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyPageUrl}
+                    className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
+                  >
+                    {copiedUrl ? (
+                      <>
+                        <Check
+                          className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        복사됨
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        주소 복사
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">

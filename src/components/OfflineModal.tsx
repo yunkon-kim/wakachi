@@ -309,6 +309,10 @@ export function OfflineModal({
             </div>
           )}
         </div>
+
+        <p className="border-t border-neutral-100 pt-3 text-xs leading-relaxed text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+          팁: Safari 또는 Chrome 메뉴에서 &apos;홈 화면에 추가&apos;를 누르면 앱처럼 바로 열 수 있습니다.
+        </p>
       </div>
     </div>
   );
