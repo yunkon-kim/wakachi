@@ -1,3 +1,4 @@
+import { TIP_PAUSE_TOKEN } from '@/lib/tipFormat';
 import type { Chunk, Phrase } from '@/types/phrase';
 
 const KANJI_PATTERN = /[\u4e00-\u9faf\u3400-\u4dbf々]/;
@@ -27,28 +28,28 @@ export function joinKoreanPronunciation(chunks: Chunk[]): string {
 }
 
 /**
- * Joins chunk Japanese text marking only natural spoken breath pauses with " / ".
+ * Joins chunk Japanese text marking only natural spoken breath pauses with " [쉼] ".
  */
 export function joinSpokenJapanese(chunks: Chunk[]): string {
   let result = '';
   for (let i = 0; i < chunks.length; i += 1) {
     result += chunks[i].jp;
     if (chunks[i].pauseAfter && i < chunks.length - 1) {
-      result += ' / ';
+      result += TIP_PAUSE_TOKEN;
     }
   }
   return result;
 }
 
 /**
- * Joins chunk Korean pronunciations marking natural spoken breath pauses with " / ".
+ * Joins chunk Korean pronunciations marking natural spoken breath pauses with " [쉼] ".
  */
 export function joinSpokenPronunciation(chunks: Chunk[]): string {
   let result = '';
   for (let i = 0; i < chunks.length; i += 1) {
     result += chunks[i].koPron;
     if (i < chunks.length - 1) {
-      result += chunks[i].pauseAfter ? ' / ' : ' ';
+      result += chunks[i].pauseAfter ? TIP_PAUSE_TOKEN : ' ';
     }
   }
   return result;

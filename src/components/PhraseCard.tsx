@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { ChunkDisplay } from '@/components/ChunkDisplay';
+import { InlinePauseBadge, TipText } from '@/components/TipText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -31,6 +32,7 @@ import {
   findSwappableChunkIndex,
   joinKoreanPronunciation,
   joinPlainJapanese,
+  joinSpokenPronunciation,
   needsFurigana,
   resolvePhraseWithSwap,
 } from '@/lib/wakachi';
@@ -298,21 +300,28 @@ export function PhraseCard({
                       isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
                     )}
                   >
-                    {activeReply.chunks.map((chunk, idx) => (
-                      <Fragment key={idx}>
-                        {idx > 0 && ' '}
-                        {showFurigana && needsFurigana(chunk) ? (
-                          <ruby>
-                            {chunk.jp}
-                            <rt className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
-                              {chunk.kana}
-                            </rt>
-                          </ruby>
-                        ) : (
-                          <span>{chunk.jp}</span>
-                        )}
-                      </Fragment>
-                    ))}
+                    {activeReply.chunks.map((chunk, idx) => {
+                      const hasPause =
+                        showPause && chunk.pauseAfter && idx < activeReply.chunks.length - 1;
+                      const hasSpaceAfter =
+                        showSpacing && !hasPause && idx < activeReply.chunks.length - 1;
+                      return (
+                        <Fragment key={idx}>
+                          {showFurigana && needsFurigana(chunk) ? (
+                            <ruby>
+                              {chunk.jp}
+                              <rt className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
+                                {chunk.kana}
+                              </rt>
+                            </ruby>
+                          ) : (
+                            <span>{chunk.jp}</span>
+                          )}
+                          {hasPause && <InlinePauseBadge />}
+                          {hasSpaceAfter && ' '}
+                        </Fragment>
+                      );
+                    })}
                   </p>
                   {showPronunciation && (
                     <p
@@ -321,7 +330,15 @@ export function PhraseCard({
                         isScaled ? 'text-sm' : 'text-xs'
                       )}
                     >
-                      {joinKoreanPronunciation(activeReply.chunks)}
+                      <TipText
+                        text={
+                          showPause
+                            ? joinSpokenPronunciation(activeReply.chunks)
+                            : joinKoreanPronunciation(activeReply.chunks)
+                        }
+                        showSpacing={true}
+                        showPause={showPause}
+                      />
                     </p>
                   )}
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">{activeReply.ko}</p>
@@ -374,7 +391,7 @@ export function PhraseCard({
                   추천 대답:{' '}
                 </strong>
               )}
-              {phrase.tip}
+              <TipText text={phrase.tip} showSpacing={showSpacing} showPause={showPause} />
             </p>
           </div>
         </div>
