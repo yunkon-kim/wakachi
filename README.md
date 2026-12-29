@@ -2,114 +2,94 @@
 
 > **띄어쓰기로 읽는 여행 일본어 (Travel Japanese, spaced for you)**
 
-일본어는 띄어쓰기가 없어 초보자가 여행 회화책을 보더라도 어디서 끊어 읽어야 할지 파악하기 어렵습니다.
-**Wakachi**는 일본어 문장을 의미 단위(分かち書き, 와카치가키)로 자연스럽게 띄어 표기하여, 여행 전 학습부터 현지 실전 검색까지 돕는 가벼운 정적 웹 앱입니다.
+바로 열어 보기: [https://yunkon-kim.github.io/wakachi/](https://yunkon-kim.github.io/wakachi/)
 
 ---
 
-## 핵심 원칙
+## 왜 만들었나요
 
-- **No Real-time AI:** 단순 실시간 AI 번역 기능은 배제합니다.
-- **Curated & Verified:** 검증되고 구조화된 여행 표현 데이터를 바탕으로 '읽고 말하기 쉬운 경험'에 집중합니다.
-- **Lightweight & Mobile-first:** 여행지에서 한 손으로 빠르게 찾고 바로 보여줄 수 있는 미니멀한 정적 웹 앱을 지향합니다.
-
-## 주요 기능 (설계 범위)
-
-1. **여행 전 학습 (Study Mode)**
-   - 기본 인사, 현지인 질문(듣기), 식당, 쇼핑, 교통, 호텔, 공항, 비즈니스/출장, 출장 실무/회식, 긴급 등 상황별 표현 탐색
-   - 끊어 읽기 강조, 한자 읽기(`<ruby>`), 한국어 발음, 단어별 뜻 토글 학습 및 글자 크기 조절(`가+`)
-   - 브라우저 내장 일본어 음성 재생(Web Speech API `ja-JP`, 보통/천천히) 및 필수 표현 필터링
-2. **현지 실전 검색 (Search Mode)**
-   - 한국어 뜻, 초성, 발음, 상황 키워드 기반 즉시 검색
-   - 현지인에게 바로 보여줄 수 있는 **큰 글씨 보기(Show-to-Staff)** 모드
-3. **내 표현 (북마크)**
-   - 자주 쓸 표현을 북마크해 기기(`localStorage`)에 모아 두고 학습 토글과 함께 복습
-4. **사용자 선택형 오프라인 지원 (Opt-in Offline / PWA)**
-   - 기본은 가벼운 일반 웹으로 동작
-   - 사용자가 **"오프라인 저장"** 버튼을 클릭할 때만 Service Worker 및 Cache API를 통해 기기에 캐싱
-   - 오프라인 저장 상태 확인, 업데이트, 캐시 삭제를 사용자가 직접 제어
-5. **검색 기반 피드백 루프**
-   - 별도 백엔드 없이 GitHub Pages에서 동작
-   - 검색 결과가 없거나(Zero-result) 추가가 필요한 표현은 검색어가 자동 프리필된 **GitHub Issue** 링크로 손쉽게 제보
-
-## 기술 스택 및 디렉토리 구조
-
-`cm-beetle/ui`와 일관된 React/Next.js 기반 스택과 린트(`oxlint` + `@shadcn/lint`)를 사용하며, GitHub Pages용 Static Export(`output: 'export'`)로 배포합니다.
-
-- **Frontend:** Next.js 16 (Static Export, `output: 'export'`) + React 19 + TypeScript 5.7 + Tailwind CSS v4 + shadcn/ui (`lucide-react`)
-- **UI Theme:** 미니멀 IDE 모노크롬 테마 (Light / Dark 토글 지원, 시맨틱 상태 색상만 제한 사용)
-- **Lint & Test:** `oxlint` + `@shadcn/lint` (디자인 토큰/정확성 가드레일), `vitest`
-- **AI Context:** [`AGENTS.md`](./AGENTS.md), `.agents/rules/`, `.agents/skills/` (`.claude/` 미러링)
-- **Offline / PWA:** Custom Opt-in Service Worker (Cache API) + 빌드 시 생성되는 `public/cache-manifest.json`
-- **Hosting / CI:** GitHub Pages (`out/` 정적 배포) + GitHub Actions
+일본으로 떠나기 전 회화책을 펼쳤다가, 띄어쓰기 없이 이어진 한 줄 앞에서 잠시 멈춰 본 적이 있으신가요?
 
 ```text
-wakachi/
-├── .github/
-│   ├── FUNDING.yml              # Buy Me a Coffee 후원 설정 (저장소용)
-│   ├── ISSUE_TEMPLATE/          # 표현 추가 요청 이슈 폼
-│   └── workflows/               # 검증 및 GitHub Pages 자동 배포 (deploy.yml)
-├── data/                        # [CC BY-NC-ND 4.0] 큐레이션 데이터
-│   ├── LICENSE                  # 콘텐츠 라이선스 안내
-│   ├── schema.json              # 표현 데이터 JSON Schema (Draft 2020-12)
-│   ├── categories.json          # 10개 상황 카테고리 메타데이터
-│   └── phrases/                 # 상황별 표현 데이터셋 (*.json)
-├── public/                      # favicon.svg, manifest.webmanifest, sw.js
-├── scripts/                     # 데이터 검증/빌드 및 캐시 매니페스트 생성 스크립트
-├── src/                         # [MIT] Next.js 16 + React 19 웹 앱 소스 코드
-│   ├── app/                     # App Router (globals.css, layout.tsx, page.tsx)
-│   ├── components/              # Study/Search/BigText/Offline/About 컴포넌트
-│   ├── data/generated/          # (생성, gitignore) 병합된 데이터셋 번들
-│   ├── lib/                     # 검색, 오프라인 캐시, 이슈 URL 헬퍼 및 단위 테스트
-│   └── types/                   # TypeScript 데이터 타입 정의
-├── LICENSE                      # [MIT] 소스 코드 라이선스
-└── README.md
+붙여 쓴 문장: この電車は新宿に行きますか？
+Wakachi 표기: この  電車は  |  新宿に  行きますか？
+              코노 덴샤와 / 신주쿠니 이키마스카
 ```
 
-## 로컬 개발 명령어
+단어가 어디서 끝나고 어디서 잠깐 숨을 골라야 할지 보이지 않으면, 아는 글자조차 입 밖으로 꺼내기 망설여집니다. **Wakachi**는 바로 그 작은 틈을 열어 주고 싶어 시작했습니다.
 
-```bash
-npm install          # 의존성 설치
-npm run dev          # 데이터 검증/병합 후 로컬 개발 서버 실행
-npm run lint         # oxlint + @shadcn/lint 실행
-npm run typecheck    # TypeScript 타입 검사
-npm run test:unit    # Vitest 단위 테스트 실행
-npm run build        # 데이터 검증/병합 + 정적 빌드 (out/ 생성)
-```
+여행지의 편의점이나 작은 식당에 들어설 때는 물론이고, 일본 출장을 앞두고 틈틈이 일본어를 준비하는 분들이 비행기 안이나 전철 안에서, 혹은 미팅 5분 전에 부담 없이 꺼내 볼 수 있는 조용한 손수첩 같은 앱을 떠올렸습니다.
 
-## 데이터 구조 개요
+번역기를 꺼내면 무엇이든 몇 초 만에 전해지는 시대지만, 조금 서툴러도 내 목소리로 건넨 한마디가 카운터 너머나 회의실 테이블 위에 남기는 온도는 여전히 다르다고 믿습니다.
 
-표현 데이터는 `data/` 디렉토리 아래에 사람이 읽고 수정하기 쉬운 JSON으로 관리합니다.
+## Wakachi가 중요하게 생각하는 것
 
-- [`data/schema.json`](./data/schema.json): 각 상황별 표현 파일의 구조, 타입, 필수 필드를 정의하는 JSON Schema
-- [`data/categories.json`](./data/categories.json): `restaurant`, `transport`, `shopping`, `hotel`, `airport`, `emergency` 6개 카테고리 정보
-- `data/phrases/*.json`: 상황별 표현 목록 (각 표현은 `chunks[]` 배열을 단일 진실 공급원으로 하여 원문/띄어쓰기/후리가나/한국어 발음을 일관되게 렌더링)
+- **의미 띄어쓰기와 말하기 쉼의 구분:** 문장이 뜻으로 나뉘는 단위(分かち書き, 와카치가키)와 실제로 말할 때 잠깐 숨을 고르는 지점을 분리해 보여 줍니다.
+- **번역기 대신 직접 고른 문장:** 실시간 AI 생성 대신, 일반 여행과 비즈니스 출장 현장에서 자주 마주치는 10개 상황, 96개의 검증된 표현에 집중합니다.
+- **외우지 않고 바로 바꿔 쓰는 감각:** `단어 바꾸기`(고수/파/와사비, 신주쿠/시부야/공항, 생맥주/하이볼 등)와 현지 직원의 질문에 대한 `원탭 추천 대답`으로 짧은 대화의 리듬을 손으로 익힙니다.
+- **필요할 때만 가볍게 담는 오프라인:** 평소에는 가벼운 웹으로 열리고, 떠나기 전 **오프라인 저장**을 눌러 두면 비행기 안이나 로밍이 끊긴 지하철에서도 그대로 펼쳐 볼 수 있습니다.
 
-## 이중 라이선스 정책
+## 이런 순간에 꺼내 보세요
 
-Wakachi는 소스 코드와 큐레이션된 콘텐츠의 권리를 명확히 분리합니다.
+- **떠나기 전 5분 학습**
+  - `전체 / 여행 / 출장` 필터로 지금 필요한 장면만 골라 보기
+  - `의미 띄어쓰기`, `말하기 쉼`, `한자 읽기`, `한국어 발음`, `단어별 뜻`을 켜고 끄며 내 속도에 맞게 읽기
+  - `듣기` / `천천히` 음성 재생(Web Speech API `ja-JP`), 큰 글자(`가+`), 라이트/다크 모드 지원
+- **눈앞에서 바로 찾는 실전 검색**
+  - 한국어 뜻, 초성(`ㅇㅅㅈ`, `ㅇㅅㅂ`), 발음, 바꿔 쓸 단어까지 즉시 검색
+  - 말로 전하기 어려울 때는 상대방에게 화면을 그대로 보여 주는 **큰 글씨 보기**(화면 꺼짐 방지 지원)
+- **나만의 표현 수첩 (`내 표현`)**
+  - 자주 쓸 문장만 북마크해 기기(`localStorage`)에 조용히 모아 두기
+- **없는 표현은 바로 제보**
+  - 검색 결과가 없으면 검색어가 미리 채워진 [GitHub Issue](https://github.com/yunkon-kim/wakachi/issues)로 바로 요청
+
+## 이중 라이선스
+
+Wakachi는 소스 코드와 직접 다듬은 콘텐츠의 권리를 나누어 안내합니다.
 
 | 구분 | 적용 대상 | 라이선스 | 파일 |
 | --- | --- | --- | --- |
 | **소스 코드** | `src/`, 빌드 스크립트, 설정 파일 등 | **MIT License** | [`LICENSE`](./LICENSE) |
 | **콘텐츠 및 데이터** | `data/`, 표현집, 끊어 읽기 규칙, 팁, 브랜드 에셋 | **CC BY-NC-ND 4.0** | [`data/LICENSE`](./data/LICENSE) |
 
-- 법적 문서(`LICENSE`, `data/LICENSE`, `README.md`)의 저작권자 표기: `Copyright (c) 2026 Yunkon Kim`
-- 웹 앱 Footer 표기: `© 2026 Wakachi` (라이선스 안내 및 링크 연결)
+- 법적 문서(`LICENSE`, `data/LICENSE`, `README.md`) 저작권자 표기: `Copyright (c) 2026 Yunkon Kim`
+- 웹 앱 하단 표기: `© 2026 Wakachi`
 
-## 표현 제보 및 기여
+## 표현 제보 및 후원
 
-원하는 여행 표현이 없거나 발음, 팁 개선 의견이 있다면 [GitHub Issues](https://github.com/yunkon-kim/wakachi/issues)에 남겨 주세요.
-향후 웹 앱의 검색 결과 없음(Zero-result) 화면에서 검색어가 자동 입력된 이슈 작성 링크를 제공할 예정입니다.
+여행지나 출장 현장에서 "이 문장도 있었으면 좋겠다" 싶은 순간이 있었다면 [GitHub Issues](https://github.com/yunkon-kim/wakachi/issues)에 가볍게 남겨 주세요. 작은 제보 하나가 다음 여행자의 한마디가 됩니다.
 
-## GitHub Pages 배포 설정
+초기에는 앱 화면을 차분하게 유지하기 위해 별도 후원 버튼을 노출하지 않고, 저장소 [`.github/FUNDING.yml`](./.github/FUNDING.yml)에만 설정을 두었습니다. 추후 **정보 / 라이선스** 모달에 후원 링크를 표시할 때는 빌드 시 `NEXT_PUBLIC_BMC_URL` 환경 변수를 지정합니다.
 
-`main` 브랜치에 푸시하면 [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)가 데이터 검증, 린트, 타입체크, 단위 테스트, 정적 빌드를 실행한 뒤 `out/`을 GitHub Pages로 자동 배포합니다.
+---
 
-- 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정해 주세요.
+<details>
+<summary><strong>프로젝트 구성 및 로컬 실행 (개발자 안내)</strong></summary>
 
-## 후원
+### 기술 스택
 
-초기 런칭 단계에서는 웹 앱 화면을 미니멀하게 유지하기 위해 앱 내 후원 버튼을 기본 비노출로 두었습니다. 저장소에는 [`.github/FUNDING.yml`](./.github/FUNDING.yml)만 설정되어 있습니다.
+- **Frontend:** Next.js 16 (`output: 'export'`), React 19, TypeScript 5.7, Tailwind CSS v4, shadcn/ui, Lucide React
+- **Lint & Test:** `oxlint`, `@shadcn/lint`, Vitest
+- **Offline / PWA:** Opt-in Service Worker (`public/sw.js`), Cache API, 빌드 시 생성되는 `cache-manifest.json`
+- **Hosting / CI:** GitHub Pages (`out/`) + [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) (`main` 푸시 시 검증, 테스트, 빌드 후 자동 배포)
 
-향후 웹 앱의 **정보 / 라이선스** 모달 안에 후원 링크를 표시하려면 빌드 시 `NEXT_PUBLIC_BMC_URL` 환경 변수(예: `https://buymeacoffee.com/yunkon-kim`)를 지정해 주세요.
+### 데이터 구조
+
+- [`data/schema.json`](./data/schema.json): 표현 데이터 JSON Schema (Draft 2020-12)
+- [`data/categories.json`](./data/categories.json): 10개 상황 카테고리 메타데이터
+- `data/phrases/*.json`: 상황별 96개 표현 (`chunks[]`, 선택적 `swaps[]`, `replies[]`)
+
+### 로컬 명령어
+
+```bash
+npm install            # 의존성 설치
+npm run validate:data  # data/ 스키마 및 품질 검증
+npm run build:data     # 병합 데이터셋 생성
+npm run dev            # 데이터 검증/병합 후 로컬 개발 서버 실행
+npm run lint           # oxlint + @shadcn/lint 실행
+npm run typecheck      # TypeScript 타입 검사
+npm run test:unit      # Vitest 단위 테스트 실행
+npm run build          # 데이터 검증/병합 + 정적 빌드 (out/ 생성)
+```
+
+</details>

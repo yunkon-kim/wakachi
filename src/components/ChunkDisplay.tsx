@@ -17,6 +17,8 @@ export interface ChunkDisplayProps {
   showGloss: boolean;
   textScale?: TextScale;
   large?: boolean;
+  swappableChunkIndex?: number;
+  isSwapped?: boolean;
 }
 
 export function ChunkDisplay({
@@ -28,6 +30,8 @@ export function ChunkDisplay({
   showGloss,
   textScale = 'normal',
   large = false,
+  swappableChunkIndex = -1,
+  isSwapped = false,
 }: ChunkDisplayProps) {
   const isScaled = textScale === 'large';
 
@@ -46,10 +50,14 @@ export function ChunkDisplay({
         >
           {chunks.map((chunk, idx) => {
             const hasPause = showPause && chunk.pauseAfter && idx < chunks.length - 1;
+            const isSwappable = idx === swappableChunkIndex;
+            const highlightClass = isSwappable
+              ? 'underline decoration-dashed decoration-neutral-400 underline-offset-4 dark:decoration-neutral-500'
+              : undefined;
             return (
               <Fragment key={idx}>
                 {showFurigana && needsFurigana(chunk) ? (
-                  <ruby>
+                  <ruby className={highlightClass}>
                     {chunk.jp}
                     <rt
                       className={cn(
@@ -61,7 +69,7 @@ export function ChunkDisplay({
                     </rt>
                   </ruby>
                 ) : (
-                  <span>{chunk.jp}</span>
+                  <span className={highlightClass}>{chunk.jp}</span>
                 )}
                 {hasPause && (
                   <span
@@ -95,11 +103,17 @@ export function ChunkDisplay({
     <div className="flex flex-wrap items-stretch gap-1.5">
       {chunks.map((chunk, idx) => {
         const hasPause = showPause && chunk.pauseAfter && idx < chunks.length - 1;
+        const isSwappable = idx === swappableChunkIndex;
         return (
           <Fragment key={idx}>
             <div
               className={cn(
-                'flex flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950',
+                'flex flex-col items-center rounded-lg border transition-colors',
+                isSwappable
+                  ? isSwapped
+                    ? 'border-neutral-900 bg-neutral-100 dark:border-neutral-200 dark:bg-neutral-800'
+                    : 'border-dashed border-neutral-400 bg-neutral-50 dark:border-neutral-600 dark:bg-neutral-950'
+                  : 'border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950',
                 large ? 'px-4 py-3' : isScaled ? 'px-3.5 py-2.5' : 'px-3 py-2'
               )}
             >

@@ -52,7 +52,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-neutral-50 text-neutral-950 antialiased transition-colors dark:bg-neutral-950 dark:text-neutral-50">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen bg-neutral-50 text-neutral-950 antialiased transition-colors dark:bg-neutral-950 dark:text-neutral-50"
+      >
         {children}
       </body>
     </html>

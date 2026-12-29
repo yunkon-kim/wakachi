@@ -28,6 +28,8 @@ Content inside `data/` is licensed separately under **CC BY-NC-ND 4.0**. Follow 
 - `politeness`: Use `formal` for business Keigo, `polite` for standard `です/ます`, `casual` for informal speech.
 - `addedAt`: Date in `YYYY-MM-DD` format.
 - `role` (optional): Use `listen` for phrases local staff/partners ask you, or omit/`speak` for phrases you say.
+- `swapBaseLabel` and `swaps` (optional on `chunk`): Allow at most 1 swappable chunk per phrase. Each swap must include unique `label`, `jp`, pure-kana `kana` (zero kanji), `koPron`, and full natural Korean translation `ko` so particle agreement stays accurate.
+- `replies` (optional on `listen` phrases): One-tap reply choices with unique `label`, `ko`, and pure-kana `chunks[]` (no nested swaps inside reply chunks).
 - Punctuation: Never use middle dot (`U+00B7`) or em-dash (`U+2014`) in any field (enforced by `scripts/validate-data.mjs`). Use `/`, `,`, `:`, `-`, or natural conjunctions instead.
 
 ## Verification

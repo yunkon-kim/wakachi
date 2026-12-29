@@ -3,6 +3,7 @@ import type { PhraseWithCategory } from '@/types/phrase';
 import {
   extractChosung,
   filterByTripType,
+  findMatchingSwapIndex,
   isChosungQuery,
   searchPhrases,
 } from '@/lib/search';
@@ -101,5 +102,93 @@ describe('search helpers', () => {
     expect(searchPhrases(fixtures, '영수증', 'casual')).toEqual([]);
     expect(searchPhrases(fixtures, '면세', 'business')).toEqual([]);
     expect(searchPhrases(fixtures, '없는표현1234', 'all')).toEqual([]);
+  });
+
+  it('matches swap options, swap chosung, listening replies, and detects matching swap index', () => {
+    const extended: PhraseWithCategory[] = [
+      ...fixtures,
+      {
+        id: 'rest-no-ingredient',
+        category: 'restaurant',
+        situation: '재료/알레르기',
+        ko: '고수는 빼 주세요.',
+        chunks: [
+          {
+            jp: 'パクチーは',
+            kana: 'ぱくちーは',
+            koPron: '파쿠치와',
+            gloss: '고수는',
+            swapBaseLabel: '고수',
+            swaps: [
+              {
+                label: '와사비',
+                jp: 'わさびは',
+                kana: 'わさびは',
+                koPron: '와사비와',
+                gloss: '와사비는',
+                ko: '와사비는 빼 주세요.',
+              },
+              {
+                label: '얼음',
+                jp: '氷は',
+                kana: 'こおりは',
+                koPron: '코리와',
+                gloss: '얼음은',
+                ko: '얼음은 빼 주세요.',
+              },
+            ],
+          },
+          { jp: '抜いて', kana: 'ぬいて', koPron: '누이테', gloss: '빼고' },
+          { jp: 'ください。', kana: 'ください。', koPron: '쿠다사이', gloss: '주세요' },
+        ],
+        tip: '재료를 바꿔 쓸 수 있습니다.',
+        keywords: ['고수', '제외'],
+        politeness: 'polite',
+        essential: false,
+        showToStaff: true,
+        tripTypes: ['casual', 'business'],
+        addedAt: '2026-12-29',
+      },
+      {
+        id: 'listen-eat-in-or-out',
+        category: 'listening',
+        situation: '카페/식당 질문',
+        ko: '매장에서 드시고 가시나요?',
+        chunks: [
+          { jp: '店内で', kana: 'てんないで', koPron: '텐나이데', gloss: '매장 안에서' },
+          { jp: 'お召し上がりですか？', kana: 'おめしあがりですか？', koPron: '오메시아가리데스카', gloss: '드시나요?' },
+        ],
+        tip: '소비세가 다릅니다.',
+        replies: [
+          {
+            label: '포장',
+            ko: '포장으로 부탁드립니다.',
+            chunks: [
+              { jp: '持ち帰りで', kana: 'もちかえりで', koPron: '모치카에리데', gloss: '포장으로' },
+              { jp: 'お願いします。', kana: 'おねがいします。', koPron: '오네가이시마스', gloss: '부탁드립니다' },
+            ],
+          },
+        ],
+        keywords: ['매장', '카페'],
+        politeness: 'polite',
+        essential: true,
+        showToStaff: false,
+        tripTypes: ['casual', 'business'],
+        role: 'listen',
+        addedAt: '2026-12-29',
+      },
+    ];
+
+    const swapPhrase = extended[3];
+    expect(searchPhrases(extended, '와사비', 'all')[0]?.id).toBe('rest-no-ingredient');
+    expect(searchPhrases(extended, 'ㅇㅅㅂ', 'all')[0]?.id).toBe('rest-no-ingredient');
+    expect(searchPhrases(extended, 'こおりは', 'all')[0]?.id).toBe('rest-no-ingredient');
+    expect(findMatchingSwapIndex(swapPhrase, '고수')).toBeNull();
+    expect(findMatchingSwapIndex(swapPhrase, '와사비')).toBe(0);
+    expect(findMatchingSwapIndex(swapPhrase, '얼음')).toBe(1);
+    expect(findMatchingSwapIndex(swapPhrase, '없는단어')).toBeNull();
+
+    expect(searchPhrases(extended, '모치카에리데', 'all')[0]?.id).toBe('listen-eat-in-or-out');
+    expect(searchPhrases(extended, '포장', 'all')[0]?.id).toBe('listen-eat-in-or-out');
   });
 });

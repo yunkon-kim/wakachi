@@ -1,4 +1,4 @@
-import type { Chunk } from '@/types/phrase';
+import type { Chunk, Phrase } from '@/types/phrase';
 
 const KANJI_PATTERN = /[\u4e00-\u9faf\u3400-\u4dbf々]/;
 
@@ -56,4 +56,54 @@ export function joinSpokenPronunciation(chunks: Chunk[]): string {
  */
 export function needsFurigana(chunk: Chunk): boolean {
   return chunk.jp !== chunk.kana && KANJI_PATTERN.test(chunk.jp);
+}
+
+/**
+ * Returns the index of the first chunk that defines swap options, or -1 if none exists.
+ */
+export function findSwappableChunkIndex(chunks: Chunk[]): number {
+  return chunks.findIndex((chunk) => Boolean(chunk.swaps && chunk.swaps.length > 0));
+}
+
+/**
+ * Returns true when a phrase includes at least one swappable chunk.
+ */
+export function hasSwaps(phrase: Phrase): boolean {
+  return findSwappableChunkIndex(phrase.chunks) !== -1;
+}
+
+/**
+ * Returns a resolved phrase with the selected swap option applied, or the original phrase
+ * when swapIndex is null or out of range.
+ */
+export function resolvePhraseWithSwap<T extends Phrase>(phrase: T, swapIndex: number | null): T {
+  if (swapIndex === null || swapIndex < 0) {
+    return phrase;
+  }
+  const swappableIndex = findSwappableChunkIndex(phrase.chunks);
+  if (swappableIndex === -1) {
+    return phrase;
+  }
+  const targetChunk = phrase.chunks[swappableIndex];
+  const swap = targetChunk.swaps?.[swapIndex];
+  if (!swap) {
+    return phrase;
+  }
+  const nextChunks = phrase.chunks.map((chunk, idx) => {
+    if (idx !== swappableIndex) {
+      return chunk;
+    }
+    return {
+      ...chunk,
+      jp: swap.jp,
+      kana: swap.kana,
+      koPron: swap.koPron,
+      gloss: swap.gloss ?? chunk.gloss,
+    };
+  });
+  return {
+    ...phrase,
+    ko: swap.ko,
+    chunks: nextChunks,
+  };
 }
