@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { Chunk } from '@/types/phrase';
+import type { Chunk, Phrase } from '@/types/phrase';
 import {
+  findSwappableChunkIndex,
+  hasSwaps,
   joinKoreanPronunciation,
   joinPlainJapanese,
   joinSpacedJapanese,
   joinSpokenJapanese,
   joinSpokenPronunciation,
   needsFurigana,
+  resolvePhraseWithSwap,
 } from '@/lib/wakachi';
 
 const sampleChunks: Chunk[] = [
@@ -44,5 +47,57 @@ describe('wakachi helpers', () => {
     expect(needsFurigana(sampleChunks[1])).toBe(false);
     expect(needsFurigana(sampleChunks[2])).toBe(false);
     expect(needsFurigana({ jp: '二人', kana: 'ふたり', koPron: '후타리' })).toBe(true);
+  });
+
+  it('finds swappable chunks and resolves swaps while preserving pauseAfter', () => {
+    const swappablePhrase: Phrase = {
+      id: 'rest-no-ingredient',
+      situation: '재료/알레르기',
+      ko: '고수는 빼 주세요.',
+      chunks: [
+        {
+          jp: 'パクチーは',
+          kana: 'ぱくちーは',
+          koPron: '파쿠치와',
+          gloss: '고수는',
+          pauseAfter: true,
+          swapBaseLabel: '고수',
+          swaps: [
+            {
+              label: '와사비',
+              jp: 'わさびは',
+              kana: 'わさびは',
+              koPron: '와사비와',
+              gloss: '와사비는',
+              ko: '와사비는 빼 주세요.',
+            },
+          ],
+        },
+        { jp: '抜いて', kana: 'ぬいて', koPron: '누이테', gloss: '빼고' },
+        { jp: 'ください。', kana: 'ください。', koPron: '쿠다사이', gloss: '주세요' },
+      ],
+      tip: '재료 이름만 바꿔 말할 수 있습니다.',
+      keywords: ['고수', '와사비'],
+      politeness: 'polite',
+      essential: false,
+      showToStaff: true,
+      tripTypes: ['casual', 'business'],
+      addedAt: '2026-12-29',
+    };
+
+    expect(findSwappableChunkIndex(sampleChunks)).toBe(-1);
+    expect(findSwappableChunkIndex(swappablePhrase.chunks)).toBe(0);
+    expect(hasSwaps(swappablePhrase)).toBe(true);
+
+    expect(resolvePhraseWithSwap(swappablePhrase, null)).toBe(swappablePhrase);
+    expect(resolvePhraseWithSwap(swappablePhrase, 5)).toBe(swappablePhrase);
+
+    const resolved = resolvePhraseWithSwap(swappablePhrase, 0);
+    expect(resolved.ko).toBe('와사비는 빼 주세요.');
+    expect(resolved.chunks[0].jp).toBe('わさびは');
+    expect(resolved.chunks[0].koPron).toBe('와사비와');
+    expect(resolved.chunks[0].pauseAfter).toBe(true);
+    expect(resolved.chunks[0].swapBaseLabel).toBe('고수');
+    expect(joinPlainJapanese(resolved.chunks)).toBe('わさびは抜いてください。');
   });
 });

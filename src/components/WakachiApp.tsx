@@ -16,6 +16,7 @@ import {
   Moon,
   Plane,
   RefreshCw,
+  Repeat2,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -48,7 +49,7 @@ import {
   subscribeOfflineMeta,
   subscribeOnlineStatus,
 } from '@/lib/offline';
-import { filterByTripType, searchPhrases } from '@/lib/search';
+import { filterByTripType, findMatchingSwapIndex, searchPhrases } from '@/lib/search';
 import {
   INITIAL_SPEECH_STATE,
   isSpeechSupported,
@@ -63,6 +64,7 @@ import {
 } from '@/lib/textScale';
 import { readThemeSnapshot, setThemeMode, subscribeTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { hasSwaps } from '@/lib/wakachi';
 import type { CategoryId, PhraseWithCategory, TripFilter, WakachiDataset } from '@/types/phrase';
 
 type AppMode = 'study' | 'search' | 'saved';
@@ -89,15 +91,15 @@ const DEFAULT_PREFS: DisplayPreferences = {
 };
 
 const QUICK_SEARCH_TERMS: Record<TripFilter, string[]> = {
-  all: ['영수증', '메뉴', '천천히', '출장', '출구', '계산'],
-  business: ['영수증', '천천히', '명함', '출장', '연락', '감사'],
-  casual: ['메뉴', '계산', '출구', '면세', '봉투', '짐'],
+  all: ['와사비', '시부야', '영수증', '감기약', '봉투', '하이볼'],
+  business: ['영수증', '하이볼', '명함', '천천히', '연락', '와이파이'],
+  casual: ['와사비', '시부야', '감기약', '면세', '봉투', '메뉴'],
 };
 
-const TRIP_TABS: Array<{ id: TripFilter; label: string; icon: typeof Globe }> = [
-  { id: 'all', label: '전체', icon: Globe },
-  { id: 'casual', label: '일반 여행', icon: Plane },
-  { id: 'business', label: '비즈니스 출장', icon: Briefcase },
+const TRIP_TABS: Array<{ id: TripFilter; label: string; ariaLabel: string; icon: typeof Globe }> = [
+  { id: 'all', label: '전체', ariaLabel: '전체 여행 유형', icon: Globe },
+  { id: 'casual', label: '여행', ariaLabel: '일반 여행', icon: Plane },
+  { id: 'business', label: '출장', ariaLabel: '비즈니스 출장', icon: Briefcase },
 ];
 
 function subscribeScrollTop(callback: () => void): () => void {
@@ -226,9 +228,13 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   );
   const [mode, setMode] = useState<AppMode>('study');
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategoryId>('all');
-  const [mobilePanel, setMobilePanel] = useState<'none' | 'categories' | 'options'>('none');
+  const [openPanel, setOpenPanel] = useState<'none' | 'categories' | 'options'>('none');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeBigTextPhrase, setActiveBigTextPhrase] = useState<PhraseWithCategory | null>(null);
+  const [swapsOnly, setSwapsOnly] = useState(false);
+  const [activeBigText, setActiveBigText] = useState<{
+    phrase: PhraseWithCategory;
+    swapIndex: number | null;
+  } | null>(null);
   const [offlineModalOpen, setOfflineModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [confirmClearSaved, setConfirmClearSaved] = useState(false);
@@ -251,7 +257,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   );
   const offlineState = resolveOfflineState(offlineSupported, savedMeta, remoteVersion);
 
-  const anyModalOpen = Boolean(activeBigTextPhrase) || offlineModalOpen || aboutModalOpen;
+  const anyModalOpen = Boolean(activeBigText) || offlineModalOpen || aboutModalOpen;
   useBodyScrollLock(anyModalOpen);
 
   useEffect(() => {
@@ -310,17 +316,58 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       ? selectedCategory
       : 'all';
 
+  const handleShowBigText = (phrase: PhraseWithCategory, swapIndex: number | null) => {
+    setActiveBigText({ phrase, swapIndex });
+  };
+
+  const categoryScopedPhrases = useMemo(() => {
+    if (activeCategory === 'all') {
+      return tripScopedPhrases;
+    }
+    return tripScopedPhrases.filter((phrase) => phrase.category === activeCategory);
+  }, [tripScopedPhrases, activeCategory]);
+
+  const swappableCount = useMemo(
+    () => categoryScopedPhrases.filter((phrase) => hasSwaps(phrase)).length,
+    [categoryScopedPhrases]
+  );
+
   const studyPhrases = useMemo(() => {
-    return tripScopedPhrases.filter((phrase) => {
-      if (activeCategory !== 'all' && phrase.category !== activeCategory) {
+    return categoryScopedPhrases.filter((phrase) => {
+      if (prefs.essentialOnly && !phrase.essential) {
         return false;
       }
-      if (prefs.essentialOnly && !phrase.essential) {
+      if (swapsOnly && !hasSwaps(phrase)) {
         return false;
       }
       return true;
     });
-  }, [tripScopedPhrases, activeCategory, prefs.essentialOnly]);
+  }, [categoryScopedPhrases, prefs.essentialOnly, swapsOnly]);
+
+  const featuredSearchPhrases = useMemo(() => {
+    const picks: PhraseWithCategory[] = [];
+    const usedCategories = new Set<CategoryId>();
+    const preferred = [
+      ...tripScopedPhrases.filter((p) => p.role === 'listen' && p.replies?.length),
+      ...tripScopedPhrases.filter((p) => hasSwaps(p)),
+      ...tripScopedPhrases.filter((p) => p.essential),
+    ];
+    for (const candidate of preferred) {
+      if (picks.length >= 4) break;
+      if (usedCategories.has(candidate.category)) continue;
+      if (picks.some((p) => p.id === candidate.id)) continue;
+      picks.push(candidate);
+      usedCategories.add(candidate.category);
+    }
+    if (picks.length < 4) {
+      for (const candidate of preferred) {
+        if (picks.length >= 4) break;
+        if (picks.some((p) => p.id === candidate.id)) continue;
+        picks.push(candidate);
+      }
+    }
+    return picks;
+  }, [tripScopedPhrases]);
 
   const searchResults = useMemo(
     () => searchPhrases(dataset.phrases, searchQuery, tripFilter),
@@ -355,6 +402,14 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
+  function handleSelectMode(nextMode: AppMode) {
+    setMode(nextMode);
+    setOpenPanel('none');
+    if (nextMode === 'saved') {
+      setConfirmClearSaved(false);
+    }
+  }
+
   function handleToggleTheme() {
     setThemeMode(theme === 'dark' ? 'light' : 'dark');
   }
@@ -363,33 +418,147 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     setTextScale(textScale === 'large' ? 'normal' : 'large');
   }
 
+  const displayOptionsPanel = openPanel === 'options' && (
+    <div className="space-y-2 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="flex flex-wrap items-center gap-2">
+        <ToggleChip
+          active={prefs.showSpacing}
+          label="의미 띄어쓰기"
+          onClick={() => togglePref('showSpacing')}
+        />
+        <ToggleChip
+          active={prefs.showPause}
+          label="말하기 쉼"
+          highlight="amber"
+          onClick={() => togglePref('showPause')}
+        />
+        <ToggleChip
+          active={prefs.showFurigana}
+          label="한자 읽기"
+          onClick={() => togglePref('showFurigana')}
+        />
+        <ToggleChip
+          active={prefs.showPronunciation}
+          label="한국어 발음"
+          onClick={() => togglePref('showPronunciation')}
+        />
+        <ToggleChip
+          active={prefs.showGloss}
+          label="단어별 뜻"
+          onClick={() => togglePref('showGloss')}
+        />
+      </div>
+      {(prefs.showSpacing || prefs.showPause) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
+          {prefs.showSpacing && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-sm border border-neutral-300 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800"
+              />
+              상자 간격: 의미 단위 띄어쓰기
+            </span>
+          )}
+          {prefs.showPause && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-0.5 rounded-full bg-amber-500 dark:bg-amber-400"
+              />
+              주황 선(쉼): 말할 때 잠깐 숨 고르기
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const hasActiveQuickFilter = prefs.essentialOnly || swapsOnly;
+
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 pt-5 pb-24 sm:px-6 md:pt-8 md:pb-10">
-      <header className="mb-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-neutral-900 dark:text-neutral-100" aria-hidden="true" />
-              <h1 className="text-xl font-bold tracking-tight text-neutral-950 dark:text-neutral-50 sm:text-2xl">
+    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 pt-4 pb-24 sm:px-6 md:pt-6 md:pb-10">
+      <header className="mb-4 border-b border-neutral-200 pb-3 dark:border-neutral-800 md:mb-5">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <BookOpen className="h-5 w-5 shrink-0 text-neutral-900 dark:text-neutral-100" aria-hidden="true" />
+              <h1 className="truncate text-lg font-bold tracking-tight text-neutral-950 dark:text-neutral-50 sm:text-xl">
                 Wakachi
               </h1>
-              <span className="text-sm font-normal text-neutral-500 dark:text-neutral-400">
+              <span className="hidden text-xs font-normal text-neutral-500 dark:text-neutral-400 sm:inline">
                 와카치
               </span>
             </div>
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
               띄어쓰기로 읽는 여행 일본어
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          <div
+            role="tablist"
+            aria-label="모드 선택"
+            className="hidden items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-100 p-1 dark:border-neutral-800 dark:bg-neutral-900 md:inline-flex"
+          >
+            <button
+              role="tab"
+              type="button"
+              aria-selected={mode === 'study'}
+              onClick={() => handleSelectMode('study')}
+              className={cn(
+                'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                mode === 'study'
+                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
+              )}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>학습</span>
+            </button>
+            <button
+              role="tab"
+              type="button"
+              aria-selected={mode === 'search'}
+              onClick={() => handleSelectMode('search')}
+              className={cn(
+                'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                mode === 'search'
+                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
+              )}
+            >
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>검색</span>
+            </button>
+            <button
+              role="tab"
+              type="button"
+              aria-selected={mode === 'saved'}
+              onClick={() => handleSelectMode('saved')}
+              className={cn(
+                'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                mode === 'saved'
+                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
+              )}
+            >
+              <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>내 표현</span>
+              {allBookmarkedPhrases.length > 0 && (
+                <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-xs leading-none text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100">
+                  {scopedBookmarkedPhrases.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={handleToggleTextScale}
               aria-pressed={textScale === 'large'}
               aria-label={textScale === 'large' ? '기본 글자 크기로 전환' : '글자 크게 보기'}
               className={cn(
-                'inline-flex h-10 items-center justify-center rounded-full border px-3 text-sm font-semibold transition-colors',
+                'inline-flex h-9 items-center justify-center rounded-full border px-2.5 text-xs font-semibold transition-colors sm:h-10 sm:px-3 sm:text-sm',
                 textScale === 'large'
                   ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
                   : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
@@ -403,7 +572,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
               onClick={() => setOfflineModalOpen(true)}
               aria-label="오프라인 저장 관리"
               className={cn(
-                'inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors sm:text-sm',
+                'inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 sm:text-sm',
                 offlineState === 'saved'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-950'
                   : offlineState === 'update-available'
@@ -414,17 +583,17 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
               {offlineState === 'saved' ? (
                 <>
                   <HardDrive className="h-4 w-4" aria-hidden="true" />
-                  <span>저장됨</span>
+                  <span className="hidden sm:inline">저장됨</span>
                 </>
               ) : offlineState === 'update-available' ? (
                 <>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  <span>업데이트</span>
+                  <span className="hidden sm:inline">업데이트</span>
                 </>
               ) : (
                 <>
                   <CloudDownload className="h-4 w-4" aria-hidden="true" />
-                  <span>오프라인</span>
+                  <span className="hidden sm:inline">오프라인</span>
                 </>
               )}
             </button>
@@ -433,7 +602,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
               type="button"
               onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-50 sm:h-10 sm:w-10"
             >
               {theme === 'dark' ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
@@ -446,269 +615,164 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
               type="button"
               onClick={() => setAboutModalOpen(true)}
               aria-label="정보 및 라이선스"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-50 sm:h-10 sm:w-10"
             >
               <Info className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
-
-        <div
-          role="tablist"
-          aria-label="여행 유형 선택"
-          className="grid grid-cols-3 gap-1 rounded-lg border border-neutral-200 bg-neutral-100 p-1 dark:border-neutral-800 dark:bg-neutral-900"
-        >
-          {TRIP_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = tripFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setTripFilter(tab.id)}
-                className={cn(
-                  'flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium transition-colors sm:text-sm',
-                  active
-                    ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
-                    : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="모드 선택"
-          className="hidden grid-cols-3 gap-2 md:grid"
-        >
-          <button
-            role="tab"
-            type="button"
-            aria-selected={mode === 'study'}
-            onClick={() => setMode('study')}
-            className={cn(
-              'flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
-              mode === 'study'
-                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-            )}
-          >
-            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>학습 모드</span>
-          </button>
-          <button
-            role="tab"
-            type="button"
-            aria-selected={mode === 'search'}
-            onClick={() => setMode('search')}
-            className={cn(
-              'flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
-              mode === 'search'
-                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-            )}
-          >
-            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>실전 검색</span>
-          </button>
-          <button
-            role="tab"
-            type="button"
-            aria-selected={mode === 'saved'}
-            onClick={() => {
-              setMode('saved');
-              setConfirmClearSaved(false);
-            }}
-            className={cn(
-              'flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
-              mode === 'saved'
-                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-            )}
-          >
-            <Bookmark className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>내 표현</span>
-            {allBookmarkedPhrases.length > 0 && (
-              <span
-                className={cn(
-                  'rounded-full px-1.5 py-0.5 text-xs leading-none',
-                  mode === 'saved'
-                    ? 'bg-neutral-700 text-neutral-100 dark:bg-neutral-300 dark:text-neutral-950'
-                    : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'
-                )}
-              >
-                {scopedBookmarkedPhrases.length}
-              </span>
-            )}
-          </button>
-        </div>
       </header>
 
-      <main className="flex-1 space-y-5">
+      <main className="flex-1 space-y-4">
         {mode === 'study' ? (
           <>
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 md:hidden">
-                <button
-                  type="button"
-                  aria-expanded={mobilePanel === 'categories'}
-                  onClick={() =>
-                    setMobilePanel((prev) => (prev === 'categories' ? 'none' : 'categories'))
-                  }
-                  className={cn(
-                    'flex min-h-11 touch-manipulation items-center justify-between gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                    mobilePanel === 'categories'
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                      : 'border-neutral-200 bg-white text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100'
-                  )}
-                >
-                  <span className="truncate">
-                    {activeCategory === 'all'
-                      ? `전체 (${tripScopedPhrases.length})`
-                      : `${categoryLabelMap.get(activeCategory) ?? activeCategory} (${
-                          visibleCategories.find((c) => c.id === activeCategory)?.count ?? 0
-                        })`}
-                  </span>
-                  {mobilePanel === 'categories' ? (
-                    <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  aria-expanded={mobilePanel === 'options'}
-                  onClick={() =>
-                    setMobilePanel((prev) => (prev === 'options' ? 'none' : 'options'))
-                  }
-                  className={cn(
-                    'flex min-h-11 touch-manipulation items-center justify-between gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                    mobilePanel === 'options'
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                      : 'border-neutral-200 bg-white text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100'
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    보기 설정
-                  </span>
-                  {mobilePanel === 'options' ? (
-                    <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TripFilterSegment value={tripFilter} onChange={setTripFilter} />
+
+                  <button
+                    type="button"
+                    aria-expanded={openPanel === 'categories'}
+                    onClick={() =>
+                      setOpenPanel((prev) => (prev === 'categories' ? 'none' : 'categories'))
+                    }
+                    className={cn(
+                      'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                      openPanel === 'categories'
+                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                        : activeCategory !== 'all'
+                          ? 'border-neutral-400 bg-neutral-100 text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-50'
+                          : 'border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    <span className="max-w-44 truncate">
+                      {activeCategory === 'all'
+                        ? `전체 (${tripScopedPhrases.length})`
+                        : `${categoryLabelMap.get(activeCategory) ?? activeCategory} (${
+                            visibleCategories.find((c) => c.id === activeCategory)?.count ?? 0
+                          })`}
+                    </span>
+                    {openPanel === 'categories' ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={prefs.essentialOnly}
+                    onClick={() => togglePref('essentialOnly')}
+                    className={cn(
+                      'inline-flex min-h-9 touch-manipulation items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                      prefs.essentialOnly
+                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    필수만
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={swapsOnly}
+                    onClick={() => setSwapsOnly((prev) => !prev)}
+                    className={cn(
+                      'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                      swapsOnly
+                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>단어 바꾸기 ({swappableCount})</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-expanded={openPanel === 'options'}
+                    onClick={() =>
+                      setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))
+                    }
+                    className={cn(
+                      'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                      openPanel === 'options'
+                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>보기 설정</span>
+                    {openPanel === 'options' ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              <div
-                className={cn(
-                  'flex-wrap gap-2',
-                  mobilePanel === 'categories' ? 'flex' : 'hidden md:flex'
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory('all');
-                    setMobilePanel('none');
-                  }}
-                  className={cn(
-                    'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-                    activeCategory === 'all'
-                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
-                      : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                  )}
-                >
-                  전체 ({tripScopedPhrases.length})
-                </button>
-                {visibleCategories.map((cat) => (
+              {openPanel === 'categories' && (
+                <div className="flex flex-wrap gap-2 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
                   <button
-                    key={cat.id}
                     type="button"
                     onClick={() => {
-                      setSelectedCategory(cat.id);
-                      setMobilePanel('none');
+                      setSelectedCategory('all');
+                      setOpenPanel('none');
                     }}
                     className={cn(
                       'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-                      activeCategory === cat.id
+                      activeCategory === 'all'
                         ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
-                        : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                        : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:bg-neutral-800'
                     )}
                   >
-                    {cat.labelKo} ({cat.count})
+                    전체 ({tripScopedPhrases.length})
                   </button>
-                ))}
-              </div>
-
-              <div
-                className={cn(
-                  'space-y-2 rounded-lg border border-neutral-200 bg-white p-2.5 dark:border-neutral-800 dark:bg-neutral-900',
-                  mobilePanel === 'options' ? 'block' : 'hidden md:block'
-                )}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <ToggleChip
-                    active={prefs.showSpacing}
-                    label="의미 띄어쓰기"
-                    onClick={() => togglePref('showSpacing')}
-                  />
-                  <ToggleChip
-                    active={prefs.showPause}
-                    label="말하기 쉼"
-                    highlight="amber"
-                    onClick={() => togglePref('showPause')}
-                  />
-                  <ToggleChip
-                    active={prefs.showFurigana}
-                    label="한자 읽기"
-                    onClick={() => togglePref('showFurigana')}
-                  />
-                  <ToggleChip
-                    active={prefs.showPronunciation}
-                    label="한국어 발음"
-                    onClick={() => togglePref('showPronunciation')}
-                  />
-                  <ToggleChip
-                    active={prefs.showGloss}
-                    label="단어별 뜻"
-                    onClick={() => togglePref('showGloss')}
-                  />
-                  <ToggleChip
-                    active={prefs.essentialOnly}
-                    label="필수만"
-                    onClick={() => togglePref('essentialOnly')}
-                  />
+                  {visibleCategories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(cat.id);
+                        setOpenPanel('none');
+                      }}
+                      className={cn(
+                        'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                        activeCategory === cat.id
+                          ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                          : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:bg-neutral-800'
+                      )}
+                    >
+                      {cat.labelKo} ({cat.count})
+                    </button>
+                  ))}
                 </div>
-                {(prefs.showSpacing || prefs.showPause) && (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
-                    {prefs.showSpacing && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="inline-block h-3 w-3 rounded-sm border border-neutral-300 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800"
-                        />
-                        상자 간격: 의미 단위 띄어쓰기
-                      </span>
-                    )}
-                    {prefs.showPause && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="inline-block h-3 w-0.5 rounded-full bg-amber-500 dark:bg-amber-400"
-                        />
-                        주황 선(쉼): 말할 때 잠깐 숨 고르기
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
+              )}
+
+              {displayOptionsPanel}
+
+              {hasActiveQuickFilter && (
+                <div className="flex items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <span>
+                    필터 결과{' '}
+                    <strong className="font-semibold text-neutral-950 dark:text-neutral-50">
+                      {studyPhrases.length}개
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSwapsOnly(false);
+                      setPrefs((prev) => ({ ...prev, essentialOnly: false }));
+                    }}
+                    className="font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-50"
+                  >
+                    초기화
+                  </button>
+                </div>
+              )}
             </div>
 
             {studyPhrases.length > 0 ? (
@@ -731,7 +795,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                       speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                     }
                     onToggleBookmark={toggleBookmark}
-                    onShowBigText={setActiveBigTextPhrase}
+                    onShowBigText={handleShowBigText}
                   />
                 ))}
               </div>
@@ -746,6 +810,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   className="mt-3"
                   onClick={() => {
                     setSelectedCategory('all');
+                    setSwapsOnly(false);
                     setPrefs((prev) => ({ ...prev, essentialOnly: false }));
                   }}
                 >
@@ -755,7 +820,32 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             )}
           </>
         ) : mode === 'search' ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TripFilterSegment value={tripFilter} onChange={setTripFilter} />
+              <button
+                type="button"
+                aria-expanded={openPanel === 'options'}
+                onClick={() => setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))}
+                className={cn(
+                  'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                  openPanel === 'options'
+                    ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                )}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>보기 설정</span>
+                {openPanel === 'options' ? (
+                  <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            {displayOptionsPanel}
+
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-neutral-400"
@@ -804,33 +894,30 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
 
                 <div className="space-y-3">
                   <h2 className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-                    필수 표현 바로 보기
+                    바로 써먹는 추천 표현
                   </h2>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {tripScopedPhrases
-                      .filter((phrase) => phrase.essential)
-                      .slice(0, 4)
-                      .map((phrase) => (
-                        <PhraseCard
-                          key={phrase.id}
-                          phrase={phrase}
-                          categoryLabel={categoryLabelMap.get(phrase.category) ?? phrase.category}
-                          showSpacing={prefs.showSpacing}
-                          showPause={prefs.showPause}
-                          showFurigana={prefs.showFurigana}
-                          showPronunciation={prefs.showPronunciation}
-                          showGloss={prefs.showGloss}
-                          isBookmarked={bookmarkSet.has(phrase.id)}
-                          textScale={textScale}
-                          speechSupported={speechSupported}
-                          activeSpeechKey={activeSpeechKey}
-                          speechError={
-                            speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                          }
-                          onToggleBookmark={toggleBookmark}
-                          onShowBigText={setActiveBigTextPhrase}
-                        />
-                      ))}
+                    {featuredSearchPhrases.map((phrase) => (
+                      <PhraseCard
+                        key={phrase.id}
+                        phrase={phrase}
+                        categoryLabel={categoryLabelMap.get(phrase.category) ?? phrase.category}
+                        showSpacing={prefs.showSpacing}
+                        showPause={prefs.showPause}
+                        showFurigana={prefs.showFurigana}
+                        showPronunciation={prefs.showPronunciation}
+                        showGloss={prefs.showGloss}
+                        isBookmarked={bookmarkSet.has(phrase.id)}
+                        textScale={textScale}
+                        speechSupported={speechSupported}
+                        activeSpeechKey={activeSpeechKey}
+                        speechError={
+                          speechState.errorOwner === phrase.id ? speechState.errorMessage : null
+                        }
+                        onToggleBookmark={toggleBookmark}
+                        onShowBigText={handleShowBigText}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
@@ -845,27 +932,31 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
 
                 {searchResults.length > 0 ? (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {searchResults.map((phrase) => (
-                      <PhraseCard
-                        key={phrase.id}
-                        phrase={phrase}
-                        categoryLabel={categoryLabelMap.get(phrase.category) ?? phrase.category}
-                        showSpacing={prefs.showSpacing}
-                        showPause={prefs.showPause}
-                        showFurigana={prefs.showFurigana}
-                        showPronunciation={prefs.showPronunciation}
-                        showGloss={prefs.showGloss}
-                        textScale={textScale}
-                        isBookmarked={bookmarkSet.has(phrase.id)}
-                        speechSupported={speechSupported}
-                        activeSpeechKey={activeSpeechKey}
-                        speechError={
-                          speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                        }
-                        onToggleBookmark={toggleBookmark}
-                        onShowBigText={setActiveBigTextPhrase}
-                      />
-                    ))}
+                    {searchResults.map((phrase) => {
+                      const matchedSwapIndex = findMatchingSwapIndex(phrase, searchQuery);
+                      return (
+                        <PhraseCard
+                          key={`${phrase.id}:${matchedSwapIndex ?? 'base'}`}
+                          phrase={phrase}
+                          categoryLabel={categoryLabelMap.get(phrase.category) ?? phrase.category}
+                          showSpacing={prefs.showSpacing}
+                          showPause={prefs.showPause}
+                          showFurigana={prefs.showFurigana}
+                          showPronunciation={prefs.showPronunciation}
+                          showGloss={prefs.showGloss}
+                          textScale={textScale}
+                          isBookmarked={bookmarkSet.has(phrase.id)}
+                          speechSupported={speechSupported}
+                          activeSpeechKey={activeSpeechKey}
+                          speechError={
+                            speechState.errorOwner === phrase.id ? speechState.errorMessage : null
+                          }
+                          initialSwapIndex={matchedSwapIndex}
+                          onToggleBookmark={toggleBookmark}
+                          onShowBigText={handleShowBigText}
+                        />
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="space-y-4 rounded-xl border border-dashed border-neutral-300 bg-white p-6 text-center dark:border-neutral-700 dark:bg-neutral-900">
@@ -914,111 +1005,76 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="md:hidden">
-              <button
-                type="button"
-                aria-expanded={mobilePanel === 'options'}
-                onClick={() =>
-                  setMobilePanel((prev) => (prev === 'options' ? 'none' : 'options'))
-                }
-                className={cn(
-                  'flex min-h-11 w-full touch-manipulation items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors',
-                  mobilePanel === 'options'
-                    ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                    : 'border-neutral-200 bg-white text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100'
-                )}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  보기 설정
-                </span>
-                {mobilePanel === 'options' ? (
-                  <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            <div
-              className={cn(
-                'flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-white p-2.5 dark:border-neutral-800 dark:bg-neutral-900',
-                mobilePanel === 'options' ? 'flex' : 'hidden md:flex'
-              )}
-            >
-              <ToggleChip
-                active={prefs.showSpacing}
-                label="의미 띄어쓰기"
-                onClick={() => togglePref('showSpacing')}
-              />
-              <ToggleChip
-                active={prefs.showPause}
-                label="말하기 쉼"
-                highlight="amber"
-                onClick={() => togglePref('showPause')}
-              />
-              <ToggleChip
-                active={prefs.showFurigana}
-                label="한자 읽기"
-                onClick={() => togglePref('showFurigana')}
-              />
-              <ToggleChip
-                active={prefs.showPronunciation}
-                label="한국어 발음"
-                onClick={() => togglePref('showPronunciation')}
-              />
-              <ToggleChip
-                active={prefs.showGloss}
-                label="단어별 뜻"
-                onClick={() => togglePref('showGloss')}
-              />
-            </div>
-
-            {allBookmarkedPhrases.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <p className="font-medium text-neutral-500 dark:text-neutral-400">
-                  내 표현{' '}
-                  <span className="font-semibold text-neutral-950 dark:text-neutral-50">
-                    {scopedBookmarkedPhrases.length}개
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <TripFilterSegment value={tripFilter} onChange={setTripFilter} />
+                {allBookmarkedPhrases.length > 0 && (
+                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                    <strong className="font-semibold text-neutral-950 dark:text-neutral-50">
+                      {scopedBookmarkedPhrases.length}개
+                    </strong>
                   </span>
-                </p>
+                )}
+              </div>
 
-                {confirmClearSaved ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-neutral-600 dark:text-neutral-400">
-                      저장한 표현을 모두 비울까요?
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                      onClick={() => {
-                        clearBookmarks();
-                        setConfirmClearSaved(false);
-                      }}
-                    >
-                      확인
-                    </Button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {allBookmarkedPhrases.length > 0 &&
+                  (confirmClearSaved ? (
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-neutral-600 dark:text-neutral-400">모두 비울까요?</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                        onClick={() => {
+                          clearBookmarks();
+                          setConfirmClearSaved(false);
+                        }}
+                      >
+                        확인
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmClearSaved(false)}
+                      >
+                        취소
+                      </Button>
+                    </div>
+                  ) : (
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setConfirmClearSaved(false)}
+                      onClick={() => setConfirmClearSaved(true)}
                     >
-                      취소
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      전체 비우기
                     </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmClearSaved(true)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    전체 비우기
-                  </Button>
-                )}
+                  ))}
+
+                <button
+                  type="button"
+                  aria-expanded={openPanel === 'options'}
+                  onClick={() => setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))}
+                  className={cn(
+                    'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                    openPanel === 'options'
+                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  )}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>보기 설정</span>
+                  {openPanel === 'options' ? (
+                    <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
               </div>
-            )}
+            </div>
+
+            {displayOptionsPanel}
 
             {scopedBookmarkedPhrases.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1040,7 +1096,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                       speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                     }
                     onToggleBookmark={toggleBookmark}
-                    onShowBigText={setActiveBigTextPhrase}
+                    onShowBigText={handleShowBigText}
                   />
                 ))}
               </div>
@@ -1119,8 +1175,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       </footer>
 
       <BigTextModal
-        phrase={activeBigTextPhrase}
-        onClose={() => setActiveBigTextPhrase(null)}
+        phrase={activeBigText?.phrase ?? null}
+        initialSwapIndex={activeBigText?.swapIndex ?? null}
+        onClose={() => setActiveBigText(null)}
       />
 
       <OfflineModal
@@ -1151,7 +1208,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           <button
             type="button"
             aria-current={mode === 'study' ? 'page' : undefined}
-            onClick={() => setMode('study')}
+            onClick={() => handleSelectMode('study')}
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'study'
@@ -1165,7 +1222,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           <button
             type="button"
             aria-current={mode === 'search' ? 'page' : undefined}
-            onClick={() => setMode('search')}
+            onClick={() => handleSelectMode('search')}
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'search'
@@ -1179,10 +1236,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           <button
             type="button"
             aria-current={mode === 'saved' ? 'page' : undefined}
-            onClick={() => {
-              setMode('saved');
-              setConfirmClearSaved(false);
-            }}
+            onClick={() => handleSelectMode('saved')}
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'saved'
@@ -1203,7 +1257,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         </div>
       </nav>
 
-      {showBackToTop && !activeBigTextPhrase && !offlineModalOpen && !aboutModalOpen && (
+      {showBackToTop && !activeBigText && !offlineModalOpen && !aboutModalOpen && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -1214,6 +1268,45 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           <span>맨 위로</span>
         </button>
       )}
+    </div>
+  );
+}
+
+interface TripFilterSegmentProps {
+  value: TripFilter;
+  onChange: (next: TripFilter) => void;
+}
+
+function TripFilterSegment({ value, onChange }: TripFilterSegmentProps) {
+  return (
+    <div
+      role="tablist"
+      aria-label="여행 유형 선택"
+      className="inline-flex items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-100 p-0.5 dark:border-neutral-800 dark:bg-neutral-900"
+    >
+      {TRIP_TABS.map((tab) => {
+        const Icon = tab.icon;
+        const active = value === tab.id;
+        return (
+          <button
+            key={tab.id}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            aria-label={tab.ariaLabel}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              'inline-flex min-h-8 touch-manipulation items-center justify-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
+              active
+                ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
+            )}
+          >
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -13,16 +13,22 @@ import {
   subscribeSpeech,
 } from '@/lib/speech';
 import { cn } from '@/lib/utils';
-import { joinKoreanPronunciation, joinPlainJapanese } from '@/lib/wakachi';
+import {
+  findSwappableChunkIndex,
+  joinKoreanPronunciation,
+  joinPlainJapanese,
+  resolvePhraseWithSwap,
+} from '@/lib/wakachi';
 import { requestScreenWakeLock, type WakeLockSentinelLike } from '@/lib/wakeLock';
 import type { PhraseWithCategory } from '@/types/phrase';
 
 export interface BigTextModalProps {
   phrase: PhraseWithCategory | null;
+  initialSwapIndex?: number | null;
   onClose: () => void;
 }
 
-export function BigTextModal({ phrase, onClose }: BigTextModalProps) {
+export function BigTextModal({ phrase, initialSwapIndex = null, onClose }: BigTextModalProps) {
   useEffect(() => {
     if (!phrase) return;
 
@@ -75,24 +81,40 @@ export function BigTextModal({ phrase, onClose }: BigTextModalProps) {
     return null;
   }
 
-  return <BigTextDialog key={phrase.id} phrase={phrase} onClose={onClose} />;
+  return (
+    <BigTextDialog
+      key={`${phrase.id}:${initialSwapIndex ?? 'base'}`}
+      phrase={phrase}
+      initialSwapIndex={initialSwapIndex}
+      onClose={onClose}
+    />
+  );
 }
 
 interface BigTextDialogProps {
   phrase: PhraseWithCategory;
+  initialSwapIndex: number | null;
   onClose: () => void;
 }
 
-function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
+function BigTextDialog({ phrase, initialSwapIndex, onClose }: BigTextDialogProps) {
   const [showSpacing, setShowSpacing] = useState(false);
   const [showPause, setShowPause] = useState(false);
   const [showFurigana, setShowFurigana] = useState(false);
+  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(initialSwapIndex);
   const speechSupported = useSyncExternalStore(subscribeSpeech, isSpeechSupported, () => false);
   const speechState = useSyncExternalStore(
     subscribeSpeech,
     readSpeechStateSnapshot,
     () => INITIAL_SPEECH_STATE
   );
+
+  const swapChunkIndex = findSwappableChunkIndex(phrase.chunks);
+  const swappableChunk = swapChunkIndex !== -1 ? phrase.chunks[swapChunkIndex] : null;
+  const swapOptions = swappableChunk?.swaps ?? [];
+  const hasSwapControls = swappableChunk !== null && swapOptions.length > 0;
+  const isSwapped = selectedSwapIndex !== null && Boolean(swapOptions[selectedSwapIndex]);
+  const effectivePhrase = resolvePhraseWithSwap(phrase, selectedSwapIndex);
 
   const speechKey = `${phrase.id}:modal`;
   const isSpeaking = speechState.activeKey === speechKey;
@@ -102,7 +124,7 @@ function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={phrase.ko}
+      aria-label={effectivePhrase.ko}
       data-safe-area="fullscreen"
       className="fixed inset-0 z-50 flex flex-col justify-between bg-white p-5 text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50 sm:p-8"
     >
@@ -120,17 +142,56 @@ function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
 
       <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-8 text-center">
         <ChunkDisplay
-          chunks={phrase.chunks}
+          chunks={effectivePhrase.chunks}
           showSpacing={showSpacing}
           showPause={showPause}
           showFurigana={showFurigana}
           showPronunciation={false}
           showGloss={false}
           large
+          swappableChunkIndex={swapChunkIndex}
+          isSwapped={isSwapped}
         />
       </div>
 
       <div className="mx-auto w-full max-w-4xl space-y-4 border-t border-neutral-200 pt-5 dark:border-neutral-800">
+        {hasSwapControls && swappableChunk && (
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={selectedSwapIndex === null}
+              onClick={() => setSelectedSwapIndex(null)}
+              className={cn(
+                'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                selectedSwapIndex === null
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+              )}
+            >
+              {swappableChunk.swapBaseLabel}
+            </button>
+            {swapOptions.map((swap, idx) => {
+              const active = selectedSwapIndex === idx;
+              return (
+                <button
+                  key={swap.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedSwapIndex(idx)}
+                  className={cn(
+                    'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                      : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  )}
+                >
+                  {swap.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
@@ -171,7 +232,9 @@ function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
           {speechSupported && (
             <button
               type="button"
-              onClick={() => speakJapanese(speechKey, phrase.id, joinPlainJapanese(phrase.chunks), 0.92)}
+              onClick={() =>
+                speakJapanese(speechKey, phrase.id, joinPlainJapanese(effectivePhrase.chunks), 0.92)
+              }
               className={cn(
                 'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
                 isSpeaking
@@ -202,10 +265,10 @@ function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
 
         <div className="space-y-1 text-center">
           <p className="text-base font-semibold text-neutral-950 dark:text-neutral-50 sm:text-lg">
-            {phrase.ko}
+            {effectivePhrase.ko}
           </p>
           <p className="text-sm text-neutral-600 dark:text-neutral-300 sm:text-base">
-            {joinKoreanPronunciation(phrase.chunks)}
+            {joinKoreanPronunciation(effectivePhrase.chunks)}
           </p>
         </div>
       </div>

@@ -16,12 +16,29 @@ export type TripFilter = 'all' | TripType;
 export type Politeness = 'polite' | 'casual' | 'formal';
 export type PhraseRole = 'speak' | 'listen';
 
+export interface ChunkSwap {
+  label: string;
+  jp: string;
+  kana: string;
+  koPron: string;
+  gloss?: string;
+  ko: string;
+}
+
+export interface ReplyOption {
+  label: string;
+  ko: string;
+  chunks: Chunk[];
+}
+
 export interface Chunk {
   jp: string;
   kana: string;
   koPron: string;
   gloss?: string;
   pauseAfter?: boolean;
+  swapBaseLabel?: string;
+  swaps?: ChunkSwap[];
 }
 
 export interface Phrase {
@@ -36,6 +53,7 @@ export interface Phrase {
   showToStaff: boolean;
   tripTypes: TripType[];
   role?: PhraseRole;
+  replies?: ReplyOption[];
   addedAt: string;
 }
 

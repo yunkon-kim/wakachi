@@ -9,11 +9,12 @@ import {
   Lightbulb,
   Maximize2,
   Plane,
+  Repeat2,
   Square,
   Volume1,
   Volume2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ChunkDisplay } from '@/components/ChunkDisplay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,13 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { speakJapanese } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
-import { joinPlainJapanese } from '@/lib/wakachi';
+import {
+  findSwappableChunkIndex,
+  joinKoreanPronunciation,
+  joinPlainJapanese,
+  needsFurigana,
+  resolvePhraseWithSwap,
+} from '@/lib/wakachi';
 import type { PhraseWithCategory } from '@/types/phrase';
 
 export interface PhraseCardProps {
@@ -37,8 +44,9 @@ export interface PhraseCardProps {
   speechSupported: boolean;
   activeSpeechKey: string | null;
   speechError: string | null;
+  initialSwapIndex?: number | null;
   onToggleBookmark: (phraseId: string) => void;
-  onShowBigText: (phrase: PhraseWithCategory) => void;
+  onShowBigText: (phrase: PhraseWithCategory, swapIndex: number | null) => void;
 }
 
 export function PhraseCard({
@@ -54,10 +62,13 @@ export function PhraseCard({
   speechSupported,
   activeSpeechKey,
   speechError,
+  initialSwapIndex = null,
   onToggleBookmark,
   onShowBigText,
 }: PhraseCardProps) {
   const [copied, setCopied] = useState(false);
+  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(initialSwapIndex);
+  const [selectedReplyIndex, setSelectedReplyIndex] = useState(0);
 
   const isListening = phrase.role === 'listen';
   const isScaled = textScale === 'large';
@@ -66,7 +77,22 @@ export function PhraseCard({
   const isCasualOnly =
     phrase.tripTypes.includes('casual') && !phrase.tripTypes.includes('business');
 
-  const plainJapanese = joinPlainJapanese(phrase.chunks);
+  const swapChunkIndex = findSwappableChunkIndex(phrase.chunks);
+  const swappableChunk = swapChunkIndex !== -1 ? phrase.chunks[swapChunkIndex] : null;
+  const swapOptions = swappableChunk?.swaps ?? [];
+  const hasSwapControls = swappableChunk !== null && swapOptions.length > 0;
+  const isSwapped = selectedSwapIndex !== null && Boolean(swapOptions[selectedSwapIndex]);
+
+  const effectivePhrase = resolvePhraseWithSwap(phrase, selectedSwapIndex);
+  const plainJapanese = joinPlainJapanese(effectivePhrase.chunks);
+
+  const replies = phrase.replies ?? [];
+  const hasReplies = isListening && replies.length > 0;
+  const safeReplyIndex = selectedReplyIndex < replies.length ? selectedReplyIndex : 0;
+  const activeReply = hasReplies ? replies[safeReplyIndex] : null;
+  const replySpeechKey = `${phrase.id}:reply:${safeReplyIndex}`;
+  const isSpeakingReply = activeSpeechKey === replySpeechKey;
+
   const normalSpeechKey = `${phrase.id}:normal`;
   const slowSpeechKey = `${phrase.id}:slow`;
   const isSpeakingNormal = activeSpeechKey === normalSpeechKey;
@@ -85,15 +111,12 @@ export function PhraseCard({
   return (
     <Card className="flex h-full flex-col">
       <CardHeader className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline">{categoryLabel}</Badge>
             <span className="text-xs text-neutral-600 dark:text-neutral-300">
               {phrase.situation}
             </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
             {isListening && (
               <Badge variant="default">
                 <Ear className="h-3 w-3" aria-hidden="true" />
@@ -115,6 +138,24 @@ export function PhraseCard({
             )}
             {phrase.essential && <Badge variant="essential">필수</Badge>}
           </div>
+
+          <button
+            type="button"
+            aria-pressed={isBookmarked}
+            aria-label={isBookmarked ? '내 표현에서 제거' : '내 표현에 추가'}
+            onClick={() => onToggleBookmark(phrase.id)}
+            className={cn(
+              'inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-lg border transition-colors',
+              isBookmarked
+                ? 'border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-400 dark:hover:bg-amber-950'
+                : 'border-transparent text-neutral-400 hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-500 dark:hover:border-neutral-800 dark:hover:bg-neutral-800 dark:hover:text-neutral-100'
+            )}
+          >
+            <Bookmark
+              className={cn('h-4 w-4', isBookmarked && 'fill-current')}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         {isListening && (
@@ -130,21 +171,164 @@ export function PhraseCard({
             isScaled ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'
           )}
         >
-          {phrase.ko}
+          {effectivePhrase.ko}
         </h3>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col justify-between gap-4">
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           <ChunkDisplay
-            chunks={phrase.chunks}
+            chunks={effectivePhrase.chunks}
             showSpacing={showSpacing}
             showPause={showPause}
             showFurigana={showFurigana}
             showPronunciation={showPronunciation}
             showGloss={showGloss}
             textScale={textScale}
+            swappableChunkIndex={swapChunkIndex}
+            isSwapped={isSwapped}
           />
+
+          {hasSwapControls && swappableChunk && (
+            <div className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 dark:border-neutral-800 dark:bg-neutral-950/70">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>단어 바꾸기</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={selectedSwapIndex === null}
+                  onClick={() => setSelectedSwapIndex(null)}
+                  className={cn(
+                    'min-h-9 touch-manipulation rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                    selectedSwapIndex === null
+                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                      : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  )}
+                >
+                  {swappableChunk.swapBaseLabel}
+                </button>
+                {swapOptions.map((swap, idx) => {
+                  const active = selectedSwapIndex === idx;
+                  return (
+                    <button
+                      key={swap.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedSwapIndex(idx)}
+                      className={cn(
+                        'min-h-9 touch-manipulation rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                        active
+                          ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                          : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                      )}
+                    >
+                      {swap.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {hasReplies && activeReply && (
+            <div className="space-y-2.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                  이렇게 대답하세요
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {replies.map((reply, idx) => {
+                  const active = safeReplyIndex === idx;
+                  return (
+                    <button
+                      key={reply.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedReplyIndex(idx)}
+                      className={cn(
+                        'min-h-9 touch-manipulation rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                        active
+                          ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                          : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                      )}
+                    >
+                      {reply.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-start justify-between gap-2 border-t border-neutral-200/80 pt-2.5 dark:border-neutral-800">
+                <div className="space-y-0.5">
+                  <p
+                    className={cn(
+                      'font-semibold text-neutral-950 dark:text-neutral-50',
+                      isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
+                    )}
+                  >
+                    {activeReply.chunks.map((chunk, idx) => (
+                      <Fragment key={idx}>
+                        {idx > 0 && ' '}
+                        {showFurigana && needsFurigana(chunk) ? (
+                          <ruby>
+                            {chunk.jp}
+                            <rt className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
+                              {chunk.kana}
+                            </rt>
+                          </ruby>
+                        ) : (
+                          <span>{chunk.jp}</span>
+                        )}
+                      </Fragment>
+                    ))}
+                  </p>
+                  {showPronunciation && (
+                    <p
+                      className={cn(
+                        'font-medium text-neutral-700 dark:text-neutral-300',
+                        isScaled ? 'text-sm' : 'text-xs'
+                      )}
+                    >
+                      {joinKoreanPronunciation(activeReply.chunks)}
+                    </p>
+                  )}
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{activeReply.ko}</p>
+                </div>
+
+                {speechSupported && (
+                  <Button
+                    variant={isSpeakingReply ? 'default' : 'outline'}
+                    size="sm"
+                    aria-pressed={isSpeakingReply}
+                    onClick={() =>
+                      speakJapanese(
+                        replySpeechKey,
+                        phrase.id,
+                        joinPlainJapanese(activeReply.chunks),
+                        0.95
+                      )
+                    }
+                  >
+                    {isSpeakingReply ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        중지
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        듣기
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
 
           <div
             className={cn(
@@ -157,7 +341,7 @@ export function PhraseCard({
               aria-hidden="true"
             />
             <p>
-              {isListening && (
+              {isListening && !hasReplies && (
                 <strong className="font-semibold text-neutral-950 dark:text-neutral-50">
                   추천 대답:{' '}
                 </strong>
@@ -168,47 +352,6 @@ export function PhraseCard({
         </div>
 
         <div className="space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
-          {speechSupported && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant={isSpeakingNormal ? 'default' : 'outline'}
-                size="sm"
-                aria-pressed={isSpeakingNormal}
-                onClick={() => speakJapanese(normalSpeechKey, phrase.id, plainJapanese, 1.0)}
-              >
-                {isSpeakingNormal ? (
-                  <>
-                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    중지
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-4 w-4" aria-hidden="true" />
-                    듣기
-                  </>
-                )}
-              </Button>
-              <Button
-                variant={isSpeakingSlow ? 'default' : 'outline'}
-                size="sm"
-                aria-pressed={isSpeakingSlow}
-                onClick={() => speakJapanese(slowSpeechKey, phrase.id, plainJapanese, 0.72)}
-              >
-                {isSpeakingSlow ? (
-                  <>
-                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    중지
-                  </>
-                ) : (
-                  <>
-                    <Volume1 className="h-4 w-4" aria-hidden="true" />
-                    천천히
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-
           {speechError && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
               {speechError}
@@ -216,25 +359,50 @@ export function PhraseCard({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-pressed={isBookmarked}
-              aria-label={isBookmarked ? '내 표현에서 제거' : '내 표현에 추가'}
-              onClick={() => onToggleBookmark(phrase.id)}
-            >
-              <Bookmark
-                className={
-                  isBookmarked
-                    ? 'h-4 w-4 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400'
-                    : 'h-4 w-4'
-                }
-                aria-hidden="true"
-              />
-              {isBookmarked ? '북마크됨' : '북마크'}
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {speechSupported && (
+                <>
+                  <Button
+                    variant={isSpeakingNormal ? 'default' : 'outline'}
+                    size="sm"
+                    aria-pressed={isSpeakingNormal}
+                    onClick={() => speakJapanese(normalSpeechKey, phrase.id, plainJapanese, 1.0)}
+                  >
+                    {isSpeakingNormal ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        중지
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        듣기
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant={isSpeakingSlow ? 'default' : 'outline'}
+                    size="sm"
+                    aria-pressed={isSpeakingSlow}
+                    onClick={() => speakJapanese(slowSpeechKey, phrase.id, plainJapanese, 0.72)}
+                  >
+                    {isSpeakingSlow ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        중지
+                      </>
+                    ) : (
+                      <>
+                        <Volume1 className="h-4 w-4" aria-hidden="true" />
+                        천천히
+                      </>
+                    )}
+                  </Button>
+                </>
+              )}
+            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button variant="ghost" size="sm" onClick={handleCopy}>
                 {copied ? (
                   <>
@@ -255,10 +423,10 @@ export function PhraseCard({
                 <Button
                   variant={phrase.showToStaff ? 'default' : 'outline'}
                   size="sm"
-                  onClick={() => onShowBigText(phrase)}
+                  onClick={() => onShowBigText(phrase, selectedSwapIndex)}
                 >
                   <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                  큰 글씨 보기
+                  큰 글씨
                 </Button>
               )}
             </div>

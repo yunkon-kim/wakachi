@@ -119,6 +119,14 @@
           "enum": ["speak", "listen"],
           "description": "Optional speaker role: speak (default) or listen (local staff/partner asks)."
         },
+        "replies": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Optional one-tap suggested replies for listening phrases.",
+          "items": {
+            "$ref": "#/$defs/replyOption"
+          }
+        },
         "addedAt": {
           "type": "string",
           "format": "date",
@@ -155,6 +163,81 @@
         "pauseAfter": {
           "type": "boolean",
           "description": "True when a speaker naturally takes a brief breath pause after this chunk."
+        },
+        "swapBaseLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short Korean chip label for the default chunk when swaps are provided."
+        },
+        "swaps": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Alternative word options that replace this chunk in Swap/Slot practice.",
+          "items": {
+            "$ref": "#/$defs/chunkSwap"
+          }
+        }
+      }
+    },
+    "chunkSwap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "jp", "kana", "koPron", "ko"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short Korean chip label for this replacement option."
+        },
+        "jp": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Replacement Japanese text (kanji/kana) for this chunk."
+        },
+        "kana": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Pure hiragana/katakana reading for the replacement chunk."
+        },
+        "koPron": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Korean pronunciation guide for the replacement chunk."
+        },
+        "gloss": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional short Korean meaning of the replacement chunk."
+        },
+        "ko": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Full natural Korean translation when this swap option is selected."
+        }
+      }
+    },
+    "replyOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "ko", "chunks"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short Korean chip label for this reply choice."
+        },
+        "ko": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Korean meaning of the selected reply."
+        },
+        "chunks": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Wakachigaki chunks for this reply option.",
+          "items": {
+            "$ref": "#/$defs/chunk"
+          }
         }
       }
     }

@@ -87,11 +87,103 @@ const phraseRequired = schema.$defs.phrase.required;
 const phraseAllowed = new Set(Object.keys(schema.$defs.phrase.properties));
 const chunkRequired = schema.$defs.chunk.required;
 const chunkAllowed = new Set(Object.keys(schema.$defs.chunk.properties));
+const swapRequired = schema.$defs.chunkSwap.required;
+const swapAllowed = new Set(Object.keys(schema.$defs.chunkSwap.properties));
+const replyRequired = schema.$defs.replyOption.required;
+const replyAllowed = new Set(Object.keys(schema.$defs.replyOption.properties));
 const politenessEnum = new Set(schema.$defs.phrase.properties.politeness.enum);
 const tripTypeEnum = new Set(schema.$defs.phrase.properties.tripTypes.items.enum);
 const roleEnum = new Set(schema.$defs.phrase.properties.role.enum);
 const idPattern = new RegExp(schema.$defs.phrase.properties.id.pattern);
 const datePattern = new RegExp(schema.$defs.phrase.properties.addedAt.pattern);
+
+function validateChunk(ch, ctx, isLast, allowSwaps) {
+  for (const req of chunkRequired) {
+    if (!(req in ch)) fail(`${ctx}: missing required field "${req}".`);
+  }
+  for (const key of Object.keys(ch)) {
+    if (!chunkAllowed.has(key)) fail(`${ctx}: unexpected field "${key}".`);
+  }
+  if (!isNonEmptyString(ch.jp)) fail(`${ctx}: "jp" must be non-empty.`);
+  if (!isNonEmptyString(ch.kana)) {
+    fail(`${ctx}: "kana" must be non-empty.`);
+  } else if (KANJI_PATTERN.test(ch.kana)) {
+    fail(`${ctx}: "kana" must not contain kanji ("${ch.kana}").`);
+  }
+  if (!isNonEmptyString(ch.koPron)) {
+    fail(`${ctx}: "koPron" must be non-empty.`);
+  }
+  if ('gloss' in ch && !isNonEmptyString(ch.gloss)) {
+    fail(`${ctx}: "gloss" must be non-empty when provided.`);
+  }
+  if ('pauseAfter' in ch) {
+    if (typeof ch.pauseAfter !== 'boolean') {
+      fail(`${ctx}: "pauseAfter" must be a boolean.`);
+    } else if (ch.pauseAfter === true && isLast) {
+      fail(`${ctx}: "pauseAfter" must not be true on the last chunk.`);
+    }
+  }
+
+  const hasSwapsField = 'swaps' in ch;
+  const hasBaseLabelField = 'swapBaseLabel' in ch;
+
+  if (hasBaseLabelField && !hasSwapsField) {
+    fail(`${ctx}: "swapBaseLabel" must not be provided without "swaps".`);
+  }
+
+  if (!hasSwapsField) {
+    return false;
+  }
+
+  if (!allowSwaps) {
+    fail(`${ctx}: "swaps" is not allowed inside reply chunks.`);
+    return true;
+  }
+
+  if (!hasBaseLabelField || !isNonEmptyString(ch.swapBaseLabel)) {
+    fail(`${ctx}: "swapBaseLabel" must be a non-empty string when "swaps" is provided.`);
+  }
+
+  if (!Array.isArray(ch.swaps) || ch.swaps.length === 0) {
+    fail(`${ctx}: "swaps" must be a non-empty array.`);
+    return true;
+  }
+
+  const seenSwapLabels = new Set();
+  if (isNonEmptyString(ch.swapBaseLabel)) {
+    seenSwapLabels.add(ch.swapBaseLabel);
+  }
+
+  for (const [sIdx, sw] of ch.swaps.entries()) {
+    const swCtx = `${ctx} swap[${sIdx}]`;
+    for (const req of swapRequired) {
+      if (!(req in sw)) fail(`${swCtx}: missing required field "${req}".`);
+    }
+    for (const key of Object.keys(sw)) {
+      if (!swapAllowed.has(key)) fail(`${swCtx}: unexpected field "${key}".`);
+    }
+    if (!isNonEmptyString(sw.label)) {
+      fail(`${swCtx}: "label" must be non-empty.`);
+    } else if (seenSwapLabels.has(sw.label)) {
+      fail(`${swCtx}: duplicate swap label "${sw.label}".`);
+    } else {
+      seenSwapLabels.add(sw.label);
+    }
+    if (!isNonEmptyString(sw.jp)) fail(`${swCtx}: "jp" must be non-empty.`);
+    if (!isNonEmptyString(sw.kana)) {
+      fail(`${swCtx}: "kana" must be non-empty.`);
+    } else if (KANJI_PATTERN.test(sw.kana)) {
+      fail(`${swCtx}: "kana" must not contain kanji ("${sw.kana}").`);
+    }
+    if (!isNonEmptyString(sw.koPron)) fail(`${swCtx}: "koPron" must be non-empty.`);
+    if (!isNonEmptyString(sw.ko)) fail(`${swCtx}: "ko" must be non-empty.`);
+    if ('gloss' in sw && !isNonEmptyString(sw.gloss)) {
+      fail(`${swCtx}: "gloss" must be non-empty when provided.`);
+    }
+  }
+
+  return true;
+}
 
 const files = fs
   .readdirSync(phrasesDir)
@@ -201,30 +293,57 @@ for (const file of files) {
     if (!Array.isArray(p.chunks) || p.chunks.length === 0) {
       fail(`${label}: "chunks" must be a non-empty array.`);
     } else {
+      let swappableChunkCount = 0;
       for (const [idx, ch] of p.chunks.entries()) {
-        for (const req of chunkRequired) {
-          if (!(req in ch)) fail(`${label} chunk[${idx}]: missing required field "${req}".`);
+        const hasSwap = validateChunk(
+          ch,
+          `${label} chunk[${idx}]`,
+          idx === p.chunks.length - 1,
+          true
+        );
+        if (hasSwap) {
+          swappableChunkCount += 1;
         }
-        for (const key of Object.keys(ch)) {
-          if (!chunkAllowed.has(key)) fail(`${label} chunk[${idx}]: unexpected field "${key}".`);
-        }
-        if (!isNonEmptyString(ch.jp)) fail(`${label} chunk[${idx}]: "jp" must be non-empty.`);
-        if (!isNonEmptyString(ch.kana)) {
-          fail(`${label} chunk[${idx}]: "kana" must be non-empty.`);
-        } else if (KANJI_PATTERN.test(ch.kana)) {
-          fail(`${label} chunk[${idx}]: "kana" must not contain kanji ("${ch.kana}").`);
-        }
-        if (!isNonEmptyString(ch.koPron)) {
-          fail(`${label} chunk[${idx}]: "koPron" must be non-empty.`);
-        }
-        if ('gloss' in ch && !isNonEmptyString(ch.gloss)) {
-          fail(`${label} chunk[${idx}]: "gloss" must be non-empty when provided.`);
-        }
-        if ('pauseAfter' in ch) {
-          if (typeof ch.pauseAfter !== 'boolean') {
-            fail(`${label} chunk[${idx}]: "pauseAfter" must be a boolean.`);
-          } else if (ch.pauseAfter === true && idx === p.chunks.length - 1) {
-            fail(`${label} chunk[${idx}]: "pauseAfter" must not be true on the last chunk.`);
+      }
+      if (swappableChunkCount > 1) {
+        fail(`${label}: at most 1 chunk may define "swaps" (found ${swappableChunkCount}).`);
+      }
+    }
+
+    if ('replies' in p) {
+      if (!Array.isArray(p.replies) || p.replies.length === 0) {
+        fail(`${label}: "replies" must be a non-empty array when provided.`);
+      } else {
+        const seenReplyLabels = new Set();
+        for (const [rIdx, reply] of p.replies.entries()) {
+          const rCtx = `${label} reply[${rIdx}]`;
+          for (const req of replyRequired) {
+            if (!(req in reply)) fail(`${rCtx}: missing required field "${req}".`);
+          }
+          for (const key of Object.keys(reply)) {
+            if (!replyAllowed.has(key)) fail(`${rCtx}: unexpected field "${key}".`);
+          }
+          if (!isNonEmptyString(reply.label)) {
+            fail(`${rCtx}: "label" must be non-empty.`);
+          } else if (seenReplyLabels.has(reply.label)) {
+            fail(`${rCtx}: duplicate reply label "${reply.label}".`);
+          } else {
+            seenReplyLabels.add(reply.label);
+          }
+          if (!isNonEmptyString(reply.ko)) {
+            fail(`${rCtx}: "ko" must be non-empty.`);
+          }
+          if (!Array.isArray(reply.chunks) || reply.chunks.length === 0) {
+            fail(`${rCtx}: "chunks" must be a non-empty array.`);
+          } else {
+            for (const [cIdx, rch] of reply.chunks.entries()) {
+              validateChunk(
+                rch,
+                `${rCtx} chunk[${cIdx}]`,
+                cIdx === reply.chunks.length - 1,
+                false
+              );
+            }
           }
         }
       }
