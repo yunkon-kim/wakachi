@@ -1,12 +1,33 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-brand-ring: var(--brand-ring);
+}
+
 :root {
   color-scheme: light;
+  --brand: #d46822;
+  --brand-hover: #b85618;
+  --brand-foreground: #ffffff;
+  --brand-soft: #fef6f0;
+  --brand-border: #f6ccb0;
+  --brand-ring: #eaa678;
 }
 
 :root.dark {
   color-scheme: dark;
+  --brand: #fb923c;
+  --brand-hover: #fdba74;
+  --brand-foreground: #0a0a0a;
+  --brand-soft: #431407;
+  --brand-border: #9a3412;
+  --brand-ring: #ea580c;
 }
 
 body {
@@ -23,13 +44,8 @@ body {
 }
 
 ::selection {
-  background-color: #171717;
-  color: #fafafa;
-}
-
-:root.dark ::selection {
-  background-color: #e5e5e5;
-  color: #0a0a0a;
+  background-color: var(--brand);
+  color: var(--brand-foreground);
 }
 
 [data-safe-area='bottom'] {

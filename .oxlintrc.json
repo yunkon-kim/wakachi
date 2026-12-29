@@ -48,7 +48,7 @@
           "*yellow*",
           "*orange*"
         ],
-        "message": "Wakachi uses a minimalist IDE monochrome palette (neutral/white/black) with subtle emerald, amber, and red semantic accents only."
+        "message": "Wakachi uses a minimalist IDE monochrome palette (neutral/white/black) with semantic brand (warm persimmon/orange token), emerald, amber, and red accents only."
       }
     ],
     "shadcn/no-unknown-classes": "error"

@@ -34,7 +34,7 @@ Wakachi (와카치) is a lightweight static web app that helps travelers and bus
 ## UI Guidelines (Minimalist IDE Monochrome)
 
 See `.agents/rules/ui.md` for full rules.
-- **Palette**: Monochrome IDE Dark and White (`neutral-*`, `white`, `black`) with subtle semantic accents only (`emerald` for online/saved, `amber` for update/essential/tip, `red` for errors/destructive actions).
+- **Palette**: Monochrome IDE Dark and White (`neutral-*`, `white`, `black`) with subtle semantic accents only (`brand` token in `src/app/globals.css`, Light `#d46822` / Dark `#fb923c`, for logo, active tabs, primary CTAs, and focus rings; `emerald` for online/saved; `amber` for update/essential/tip; `red` for errors/destructive actions).
 - **Theme Support**: Support both Light (`#fafafa` / `#ffffff`) and Dark (`#0a0a0a` / `#171717`) via `.dark` class (`@custom-variant dark`).
 - **Lint Gate**: Always run `npm run lint` after UI edits and resolve all `oxlint` and `@shadcn/lint` errors.
 
