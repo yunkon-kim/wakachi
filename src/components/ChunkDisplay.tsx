@@ -36,6 +36,7 @@ export function ChunkDisplay({
   const isScaled = textScale === 'large';
 
   if (!showSpacing) {
+    const pronText = showPause ? joinSpokenPronunciation(chunks) : joinKoreanPronunciation(chunks);
     return (
       <div className="space-y-2">
         <p
@@ -85,14 +86,14 @@ export function ChunkDisplay({
           })}
         </p>
 
-        {showPronunciation && (
+        {showPronunciation && pronText.length > 0 && (
           <p
             className={cn(
               'text-neutral-700 dark:text-neutral-300',
               large ? 'text-base sm:text-lg' : isScaled ? 'text-base' : 'text-sm'
             )}
           >
-            {showPause ? joinSpokenPronunciation(chunks) : joinKoreanPronunciation(chunks)}
+            {pronText}
           </p>
         )}
       </div>
@@ -144,7 +145,7 @@ export function ChunkDisplay({
                 )}
               </span>
 
-              {showPronunciation && (
+              {showPronunciation && chunk.koPron && (
                 <span
                   className={cn(
                     'mt-1 font-medium text-neutral-800 dark:text-neutral-200',

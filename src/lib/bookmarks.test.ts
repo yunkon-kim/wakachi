@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  mergeBookmarkIds,
   parseBookmarkIds,
   selectBookmarkedPhrases,
   toggleBookmarkId,
@@ -64,5 +65,13 @@ describe('bookmark helpers', () => {
       'rest-korean-menu',
     ]);
     expect(selected.map((p) => p.id)).toEqual(['biz-receipt-please', 'rest-korean-menu']);
+  });
+
+  it('merges incoming bookmark IDs without duplicating or removing existing ones', () => {
+    const result = mergeBookmarkIds(['a', 'b'], ['b', '  c  ', '', 'a', 'd']);
+    expect(result).toEqual({
+      merged: ['a', 'b', 'c', 'd'],
+      addedCount: 2,
+    });
   });
 });
