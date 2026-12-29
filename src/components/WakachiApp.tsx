@@ -5,9 +5,11 @@ import {
   Bookmark,
   BookOpen,
   Briefcase,
+  Check,
   ChevronDown,
   ChevronUp,
   CloudDownload,
+  Copy,
   ExternalLink,
   Globe,
   HardDrive,
@@ -51,8 +53,11 @@ import {
 } from '@/lib/offline';
 import { filterByTripType, findMatchingSwapIndex, searchPhrases } from '@/lib/search';
 import {
+  buildExternalBrowserUrl,
+  DEFAULT_IN_APP_BROWSER_INFO,
   INITIAL_SPEECH_STATE,
   isSpeechSupported,
+  readInAppBrowserSnapshot,
   readSpeechStateSnapshot,
   subscribeSpeech,
 } from '@/lib/speech';
@@ -80,6 +85,7 @@ interface DisplayPreferences {
 
 const STORAGE_KEY_TRIP = 'wakachi:tripFilter';
 const STORAGE_KEY_PREFS = 'wakachi:displayPrefs';
+const SESSION_KEY_AUTO_EXTERNAL = 'wakachi:autoExternalTried';
 
 const DEFAULT_PREFS: DisplayPreferences = {
   showSpacing: true,
@@ -215,6 +221,11 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     readSpeechStateSnapshot,
     () => INITIAL_SPEECH_STATE
   );
+  const inAppInfo = useSyncExternalStore(
+    subscribeSpeech,
+    readInAppBrowserSnapshot,
+    () => DEFAULT_IN_APP_BROWSER_INFO
+  );
   const activeSpeechKey = speechState.activeKey;
   const showBackToTop = useSyncExternalStore(
     subscribeScrollTop,
@@ -239,6 +250,8 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [confirmClearSaved, setConfirmClearSaved] = useState(false);
   const [remoteVersion, setRemoteVersion] = useState<string | null>(null);
+  const [dismissedInAppBanner, setDismissedInAppBanner] = useState(false);
+  const [copiedPageUrl, setCopiedPageUrl] = useState(false);
 
   const offlineSupported = useSyncExternalStore(
     subscribeOnlineStatus,
@@ -263,6 +276,25 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    if (!inAppInfo.canOpenExternal) {
+      return;
+    }
+    try {
+      if (window.sessionStorage.getItem(SESSION_KEY_AUTO_EXTERNAL) === '1') {
+        return;
+      }
+      const externalUrl = buildExternalBrowserUrl(window.location.href, inAppInfo);
+      if (!externalUrl) {
+        return;
+      }
+      window.sessionStorage.setItem(SESSION_KEY_AUTO_EXTERNAL, '1');
+      window.location.href = externalUrl;
+    } catch {
+      // Ignore storage or navigation restrictions inside embedded webviews.
+    }
+  }, [inAppInfo]);
 
   useEffect(() => {
     if (!savedMeta || !isOnline) {
@@ -416,6 +448,23 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
 
   function handleToggleTextScale() {
     setTextScale(textScale === 'large' ? 'normal' : 'large');
+  }
+
+  async function handleCopyPageUrl() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedPageUrl(true);
+      window.setTimeout(() => setCopiedPageUrl(false), 1800);
+    } catch {
+      setCopiedPageUrl(false);
+    }
+  }
+
+  function handleOpenExternalBrowser() {
+    const externalUrl = buildExternalBrowserUrl(window.location.href, inAppInfo);
+    if (externalUrl) {
+      window.location.href = externalUrl;
+    }
   }
 
   const displayOptionsPanel = openPanel === 'options' && (
@@ -623,6 +672,60 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         </div>
       </header>
 
+      {inAppInfo.isInApp && !dismissedInAppBanner && (
+        <div
+          role="status"
+          className="mb-4 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="leading-relaxed">
+            <strong className="font-semibold">{inAppInfo.appName ?? '앱'} 내 브라우저</strong>
+            {inAppInfo.canOpenExternal
+              ? '에서는 음성 재생과 오프라인 저장이 제한될 수 있습니다. Chrome 또는 Safari로 열어 주세요.'
+              : "에서는 음성 재생과 오프라인 저장이 제한될 수 있습니다. 우측 메뉴에서 'Safari로 열기'를 선택하거나 주소를 복사해 Safari에서 열어 주세요."}
+          </p>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            {inAppInfo.canOpenExternal && (
+              <button
+                type="button"
+                onClick={handleOpenExternalBrowser}
+                className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyPageUrl}
+              className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
+            >
+              {copiedPageUrl ? (
+                <>
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  복사됨
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  주소 복사
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDismissedInAppBanner(true)}
+              aria-label="브라우저 안내 닫기"
+              className="inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-md text-amber-800 transition-colors hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-950"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1 space-y-4">
         {mode === 'study' ? (
           <>
@@ -794,6 +897,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     speechError={
                       speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                     }
+                    speechHint={
+                      speechState.hintOwner === phrase.id ? speechState.hintMessage : null
+                    }
+                    inAppInfo={inAppInfo}
                     onToggleBookmark={toggleBookmark}
                     onShowBigText={handleShowBigText}
                   />
@@ -914,6 +1021,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         speechError={
                           speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                         }
+                        speechHint={
+                          speechState.hintOwner === phrase.id ? speechState.hintMessage : null
+                        }
+                        inAppInfo={inAppInfo}
                         onToggleBookmark={toggleBookmark}
                         onShowBigText={handleShowBigText}
                       />
@@ -951,6 +1062,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                           speechError={
                             speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                           }
+                          speechHint={
+                            speechState.hintOwner === phrase.id ? speechState.hintMessage : null
+                          }
+                          inAppInfo={inAppInfo}
                           initialSwapIndex={matchedSwapIndex}
                           onToggleBookmark={toggleBookmark}
                           onShowBigText={handleShowBigText}
@@ -1095,6 +1210,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     speechError={
                       speechState.errorOwner === phrase.id ? speechState.errorMessage : null
                     }
+                    speechHint={
+                      speechState.hintOwner === phrase.id ? speechState.hintMessage : null
+                    }
+                    inAppInfo={inAppInfo}
                     onToggleBookmark={toggleBookmark}
                     onShowBigText={handleShowBigText}
                   />
@@ -1177,6 +1296,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       <BigTextModal
         phrase={activeBigText?.phrase ?? null}
         initialSwapIndex={activeBigText?.swapIndex ?? null}
+        inAppInfo={inAppInfo}
         onClose={() => setActiveBigText(null)}
       />
 
