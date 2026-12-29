@@ -729,7 +729,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                 와카치
               </span>
             </div>
-            <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="hidden text-xs text-neutral-500 dark:text-neutral-400 sm:block">
               띄어쓰기로 읽는 여행 일본어
             </p>
           </div>
@@ -867,6 +867,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             </button>
           </div>
         </div>
+        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
+          띄어쓰기로 읽는 여행 일본어
+        </p>
       </header>
 
       {inAppInfo.isInApp && !dismissedInAppBanner && (

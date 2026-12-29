@@ -23,9 +23,19 @@ function notifyThemeListeners() {
 export function subscribeTheme(callback: () => void): () => void {
   themeListeners.add(callback);
   window.addEventListener('storage', callback);
+  const mediaQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+  if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+    mediaQuery.addEventListener('change', callback);
+  }
   return () => {
     themeListeners.delete(callback);
     window.removeEventListener('storage', callback);
+    if (mediaQuery && typeof mediaQuery.removeEventListener === 'function') {
+      mediaQuery.removeEventListener('change', callback);
+    }
   };
 }
 
