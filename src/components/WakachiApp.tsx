@@ -666,7 +666,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <BookOpen className="h-5 w-5 shrink-0 text-neutral-900 dark:text-neutral-100" aria-hidden="true" />
+              <BookOpen className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
               <h1 className="truncate text-lg font-bold tracking-tight text-neutral-950 dark:text-neutral-50 sm:text-xl">
                 Wakachi
               </h1>
@@ -696,7 +696,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
               )}
             >
-              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <BookOpen className={cn('h-3.5 w-3.5 shrink-0', mode === 'study' && 'text-brand')} aria-hidden="true" />
               <span>학습</span>
             </button>
             <button
@@ -711,7 +711,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
               )}
             >
-              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Search className={cn('h-3.5 w-3.5 shrink-0', mode === 'search' && 'text-brand')} aria-hidden="true" />
               <span>검색</span>
             </button>
             <button
@@ -726,7 +726,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100'
               )}
             >
-              <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Bookmark className={cn('h-3.5 w-3.5 shrink-0', mode === 'saved' && 'text-brand')} aria-hidden="true" />
               <span>내 표현</span>
               {hasAnySavedItem && (
                 <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-xs leading-none text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100">
@@ -1164,7 +1164,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="뜻, 초성(ㅇㅅㅈ), 발음(스미마센), 키워드 검색"
                 aria-label="표현 검색"
-                className="w-full rounded-lg border border-neutral-300 bg-white py-3 pr-12 pl-10 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-200 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus:border-neutral-300 dark:focus:ring-neutral-800"
+                className="w-full rounded-lg border border-neutral-300 bg-white py-3 pr-12 pl-10 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-50 dark:placeholder:text-neutral-500"
               />
               {hasQuery && (
                 <button
@@ -1529,7 +1529,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'study'
-                ? 'text-neutral-950 dark:text-neutral-50'
+                ? 'text-brand'
                 : 'text-neutral-500 dark:text-neutral-400'
             )}
           >
@@ -1543,7 +1543,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'search'
-                ? 'text-neutral-950 dark:text-neutral-50'
+                ? 'text-brand'
                 : 'text-neutral-500 dark:text-neutral-400'
             )}
           >
@@ -1557,14 +1557,21 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             className={cn(
               'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
               mode === 'saved'
-                ? 'text-neutral-950 dark:text-neutral-50'
+                ? 'text-brand'
                 : 'text-neutral-500 dark:text-neutral-400'
             )}
           >
             <span className="relative inline-flex items-center">
               <Bookmark className="h-5 w-5" aria-hidden="true" />
               {hasAnySavedItem && (
-                <span className="ml-1 rounded-full bg-neutral-900 px-1.5 py-0.5 text-xs leading-none text-white dark:bg-neutral-100 dark:text-neutral-950">
+                <span
+                  className={cn(
+                    'ml-1 rounded-full px-1.5 py-0.5 text-xs leading-none',
+                    mode === 'saved'
+                      ? 'bg-brand text-brand-foreground'
+                      : 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  )}
+                >
                   {savedBadgeCount}
                 </span>
               )}

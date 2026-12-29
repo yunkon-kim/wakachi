@@ -22,6 +22,7 @@ Wakachi uses a calm, high-contrast IDE-inspired monochrome theme in both Light a
   - Secondary / muted text: `dark:text-neutral-400`
   - Borders: `dark:border-neutral-800`
 - **Allowed Semantic Accents Only**:
+  - `brand` (Warm Persimmon / Orange semantic accent defined in `src/app/globals.css`: Light `#d46822` / Dark `#fb923c`): Brand logo icon, active navigation tabs, primary CTA buttons (`Button` default variant), input focus ring, and text selection. Always use semantic `brand*` tokens rather than raw `orange-*` classes.
   - `emerald-*`: Online status, saved offline state, copy success, casual-only badge.
   - `amber-*`: Update available, essential badge, tip icon accent.
   - `red-*`: Errors, destructive actions (delete offline cache).
