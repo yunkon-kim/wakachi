@@ -595,6 +595,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       if (key === 'pronunciationFirst' && nextValue) {
         return { ...prev, pronunciationFirst: true, showPronunciation: true };
       }
+      if (key === 'showPronunciation' && !nextValue) {
+        return { ...prev, showPronunciation: false, pronunciationFirst: false };
+      }
       return { ...prev, [key]: nextValue };
     });
   }
@@ -1554,6 +1557,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         showPause={prefs.showPause}
         showFurigana={prefs.showFurigana}
         showPronunciation={prefs.showPronunciation}
+        pronunciationFirst={prefs.pronunciationFirst}
         speechSupported={speechSupported}
         activeSpeechKey={activeSpeechKey}
         speechState={speechState}

@@ -16,6 +16,7 @@ export interface CheatsheetModalProps {
   showPause: boolean;
   showFurigana: boolean;
   showPronunciation: boolean;
+  pronunciationFirst?: boolean;
   speechSupported: boolean;
   activeSpeechKey: string | null;
   speechState: SpeechState;
@@ -28,6 +29,7 @@ export function CheatsheetModal({
   showPause,
   showFurigana,
   showPronunciation,
+  pronunciationFirst = false,
   speechSupported,
   activeSpeechKey,
   speechState,
@@ -107,7 +109,7 @@ export function CheatsheetModal({
                   aria-selected={active}
                   onClick={() => setActiveTabId(tab.id)}
                   className={cn(
-                    'min-h-9 touch-manipulation rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                    'min-h-9 touch-manipulation whitespace-nowrap rounded-md px-1 py-1.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm',
                     active
                       ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
                       : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
@@ -153,7 +155,7 @@ export function CheatsheetModal({
                       className={cn(
                         'flex min-h-16 touch-manipulation flex-col items-start justify-between rounded-lg border px-3 py-2.5 text-left transition-colors',
                         isPlaying
-                          ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
+                          ? 'border-brand bg-brand text-brand-foreground'
                           : 'border-neutral-200 bg-neutral-50 text-neutral-950 hover:border-neutral-400 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:hover:border-neutral-600 dark:hover:bg-neutral-800'
                       )}
                     >
@@ -162,7 +164,7 @@ export function CheatsheetModal({
                           className={cn(
                             'text-xs font-medium',
                             isPlaying
-                              ? 'text-neutral-200 dark:text-neutral-700'
+                              ? 'text-brand-foreground/80'
                               : 'text-neutral-500 dark:text-neutral-400'
                           )}
                         >
@@ -179,7 +181,7 @@ export function CheatsheetModal({
                               className={cn(
                                 'h-3.5 w-3.5 shrink-0',
                                 isPlaying
-                                  ? 'text-white dark:text-neutral-950'
+                                  ? 'text-brand-foreground'
                                   : 'text-neutral-400 dark:text-neutral-500'
                               )}
                               aria-hidden="true"
@@ -189,36 +191,61 @@ export function CheatsheetModal({
                       </div>
 
                       <div className="mt-1 space-y-0.5">
-                        <p className="text-lg font-semibold leading-snug">
-                          {showRuby ? (
-                            <ruby>
-                              {item.jp}
-                              <rt
+                        {pronunciationFirst && showPronunciation ? (
+                          <>
+                            <p className="text-lg font-semibold leading-snug">{item.koPron}</p>
+                            <p
+                              className={cn(
+                                'text-xs font-medium',
+                                isPlaying
+                                  ? 'text-brand-foreground/80'
+                                  : 'text-neutral-500 dark:text-neutral-400'
+                              )}
+                            >
+                              {showRuby ? (
+                                <ruby>
+                                  {item.jp}
+                                  <rt className="text-xs font-normal">{item.kana}</rt>
+                                </ruby>
+                              ) : (
+                                item.jp
+                              )}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-lg font-semibold leading-snug">
+                              {showRuby ? (
+                                <ruby>
+                                  {item.jp}
+                                  <rt
+                                    className={cn(
+                                      'text-xs font-normal',
+                                      isPlaying
+                                        ? 'text-brand-foreground/80'
+                                        : 'text-neutral-500 dark:text-neutral-400'
+                                    )}
+                                  >
+                                    {item.kana}
+                                  </rt>
+                                </ruby>
+                              ) : (
+                                item.jp
+                              )}
+                            </p>
+                            {showPronunciation && (
+                              <p
                                 className={cn(
-                                  'text-xs font-normal',
+                                  'text-xs font-medium',
                                   isPlaying
-                                    ? 'text-neutral-200 dark:text-neutral-700'
-                                    : 'text-neutral-500 dark:text-neutral-400'
+                                    ? 'text-brand-foreground/80'
+                                    : 'text-neutral-600 dark:text-neutral-300'
                                 )}
                               >
-                                {item.kana}
-                              </rt>
-                            </ruby>
-                          ) : (
-                            item.jp
-                          )}
-                        </p>
-                        {showPronunciation && (
-                          <p
-                            className={cn(
-                              'text-xs font-medium',
-                              isPlaying
-                                ? 'text-neutral-200 dark:text-neutral-700'
-                                : 'text-neutral-600 dark:text-neutral-300'
+                                {item.koPron}
+                              </p>
                             )}
-                          >
-                            {item.koPron}
-                          </p>
+                          </>
                         )}
                       </div>
                     </button>

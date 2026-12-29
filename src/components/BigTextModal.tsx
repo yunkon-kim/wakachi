@@ -11,6 +11,7 @@ import {
   isSpeechSupported,
   readSpeechStateSnapshot,
   speakJapanese,
+  stopSpeech,
   subscribeSpeech,
   type InAppBrowserInfo,
 } from '@/lib/speech';
@@ -42,6 +43,7 @@ export function BigTextModal({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        stopSpeech();
         onClose();
       }
     }
@@ -150,13 +152,18 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
     }
   }
 
+  function handleClose() {
+    stopSpeech();
+    onClose();
+  }
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={effectivePhrase.ko}
       data-safe-area="fullscreen"
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-white p-5 text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50 sm:p-8"
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-white p-5 text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50 sm:p-8"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +171,7 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
           {phrase.politeness === 'formal' && <Badge variant="business">비즈니스 격식</Badge>}
         </div>
 
-        <Button variant="secondary" size="sm" onClick={onClose} aria-label="닫기">
+        <Button variant="secondary" size="sm" onClick={handleClose} aria-label="닫기">
           <X className="h-4 w-4" aria-hidden="true" />
           닫기
         </Button>
@@ -268,7 +275,7 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
               className={cn(
                 'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
                 isSpeaking
-                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  ? 'bg-brand text-brand-foreground'
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
               )}
             >
