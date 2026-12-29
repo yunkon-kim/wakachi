@@ -2,6 +2,7 @@
 
 import { Coffee, ExternalLink, MessageSquarePlus, ShieldCheck, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { GITHUB_REPO_URL, GitHubIcon } from '@/components/GitHubIcon';
 import { Button } from '@/components/ui/button';
 import { buildPhraseRequestFormUrl } from '@/lib/githubIssue';
 import type { TripFilter } from '@/types/phrase';
@@ -113,7 +114,7 @@ export function AboutModal({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <a
             href={buildPhraseRequestFormUrl({ tripFilter })}
             target="_blank"
@@ -122,6 +123,17 @@ export function AboutModal({
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
             표현 추가 요청하기
+          </a>
+
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+          >
+            <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
+            GitHub 저장소
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
 
           {sponsorUrl && (
