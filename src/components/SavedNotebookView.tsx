@@ -339,6 +339,7 @@ export function SavedNotebookView({
               key={entry.id}
               entry={entry}
               showSpacing={showSpacing}
+              showPause={showPause}
               showPronunciation={showPronunciation}
               textScale={textScale}
               speechSupported={speechSupported}
@@ -413,6 +414,7 @@ export function SavedNotebookView({
 export interface CustomEntryCardProps {
   entry: CustomEntry;
   showSpacing: boolean;
+  showPause?: boolean;
   showPronunciation: boolean;
   textScale: TextScale;
   speechSupported: boolean;
@@ -428,6 +430,7 @@ export interface CustomEntryCardProps {
 export function CustomEntryCard({
   entry,
   showSpacing,
+  showPause = true,
   showPronunciation,
   textScale,
   speechSupported,
@@ -540,7 +543,7 @@ export function CustomEntryCard({
         <ChunkDisplay
           chunks={chunks}
           showSpacing={showSpacing}
-          showPause={false}
+          showPause={showPause}
           showFurigana={false}
           showPronunciation={showPronunciation}
           showGloss={false}

@@ -68,6 +68,18 @@ describe('customEntries helpers', () => {
     ]);
   });
 
+  it('parses [쉼] tokens into pauseAfter without marking the final chunk', () => {
+    expect(
+      buildChunksFromCustomEntry({
+        jp: '[쉼] お水を [쉼] [쉼] ください。 [쉼]',
+        koPron: '오미즈오 [쉼] 쿠다사이',
+      })
+    ).toEqual([
+      { jp: 'お水を', kana: 'お水を', koPron: '오미즈오', pauseAfter: true },
+      { jp: 'ください。', kana: 'ください。', koPron: '쿠다사이' },
+    ]);
+  });
+
   it('round-trips notebook backups and rejects malformed or unknown schemas', () => {
     const entry = createCustomEntryRecord(
       { ko: '영수증 주세요', jp: '領収書を ください。', koPron: '료-슈-쇼오 쿠다사이', note: '출장' },
