@@ -34,6 +34,7 @@ export interface ScenarioModalProps {
   showFurigana: boolean;
   showPronunciation: boolean;
   showGloss: boolean;
+  pronunciationFirst?: boolean;
   textScale: TextScale;
   bookmarkSet: Set<string>;
   speechSupported: boolean;
@@ -77,6 +78,7 @@ function ScenarioDialog({
   showFurigana,
   showPronunciation,
   showGloss,
+  pronunciationFirst = false,
   textScale,
   bookmarkSet,
   speechSupported,
@@ -250,6 +252,7 @@ function ScenarioDialog({
               showFurigana={showFurigana}
               showPronunciation={showPronunciation}
               showGloss={showGloss}
+              pronunciationFirst={pronunciationFirst}
               textScale={textScale}
               isBookmarked={bookmarkSet.has(currentStep.phrase.id)}
               speechSupported={speechSupported}

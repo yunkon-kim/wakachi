@@ -23,6 +23,7 @@ import {
 import { speakJapanese, stopSpeech } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
+import { getChunkSpeechText } from '@/lib/wakachi';
 
 export interface QuizModalProps {
   open: boolean;
@@ -32,6 +33,7 @@ export interface QuizModalProps {
   showSpacing: boolean;
   showFurigana: boolean;
   showPronunciation: boolean;
+  pronunciationFirst?: boolean;
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
@@ -45,6 +47,11 @@ const MODE_OPTIONS: Array<{ id: QuizMode; title: string; description: string }> 
     id: 'flashcard',
     title: '말해 보기 (플래시카드)',
     description: '한국어 뜻을 보고 먼저 말해 본 뒤 일본어와 발음을 확인합니다.',
+  },
+  {
+    id: 'choice-listen-to-ko',
+    title: '듣고 뜻 맞히기 (리스닝)',
+    description: '일본어 글자 없이 음성만 듣고 알맞은 한국어 뜻을 고릅니다.',
   },
   {
     id: 'choice-ko-to-jp',
@@ -66,6 +73,7 @@ export function QuizModal({
   showSpacing,
   showFurigana,
   showPronunciation,
+  pronunciationFirst = false,
   textScale,
   speechSupported,
   activeSpeechKey,
@@ -100,6 +108,7 @@ export function QuizModal({
       showSpacing={showSpacing}
       showFurigana={showFurigana}
       showPronunciation={showPronunciation}
+      pronunciationFirst={pronunciationFirst}
       textScale={textScale}
       speechSupported={speechSupported}
       activeSpeechKey={activeSpeechKey}
@@ -117,6 +126,7 @@ interface QuizDialogProps {
   showSpacing: boolean;
   showFurigana: boolean;
   showPronunciation: boolean;
+  pronunciationFirst: boolean;
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
@@ -134,6 +144,7 @@ function QuizDialog({
   showSpacing,
   showFurigana,
   showPronunciation,
+  pronunciationFirst,
   textScale,
   speechSupported,
   activeSpeechKey,
@@ -143,6 +154,7 @@ function QuizDialog({
 }: QuizDialogProps) {
   const [phase, setPhase] = useState<QuizPhase>('setup');
   const [quizMode, setQuizMode] = useState<QuizMode>('flashcard');
+  const [autoPlayAudio, setAutoPlayAudio] = useState(true);
   const [limit, setLimit] = useState<number | 'all'>(items.length > 10 ? 10 : 'all');
 
   const [questions, setQuestions] = useState<QuizItem[]>([]);
@@ -186,6 +198,34 @@ function QuizDialog({
     setCorrectCount(0);
     setMissedItems([]);
     setPhase('active');
+
+    if (
+      sessionMode === 'choice-listen-to-ko' &&
+      speechSupported &&
+      autoPlayAudio &&
+      selected[0]
+    ) {
+      speakJapanese(
+        `quiz:${selected[0].id}:normal`,
+        'quiz',
+        selected[0].jpSpeech,
+        1.0,
+        { forceRestart: true }
+      );
+    }
+  }
+
+  function handleRevealFlashcard() {
+    setRevealed(true);
+    if (speechSupported && autoPlayAudio && currentItem) {
+      speakJapanese(
+        `quiz:${currentItem.id}:normal`,
+        'quiz',
+        currentItem.jpSpeech,
+        0.95,
+        { forceRestart: true }
+      );
+    }
   }
 
   function advanceAfterAnswer(isCorrect: boolean, item: QuizItem) {
@@ -224,8 +264,20 @@ function QuizDialog({
       setPhase('summary');
       return;
     }
-    setCurrentIndex((prev) => prev + 1);
+    const nextIndex = currentIndex + 1;
+    const nextItem = questions[nextIndex];
+    setCurrentIndex(nextIndex);
     setSelectedChoiceId(null);
+
+    if (quizMode === 'choice-listen-to-ko' && speechSupported && autoPlayAudio && nextItem) {
+      speakJapanese(
+        `quiz:${nextItem.id}:normal`,
+        'quiz',
+        nextItem.jpSpeech,
+        1.0,
+        { forceRestart: true }
+      );
+    }
   }
 
   const progressPercent =
@@ -268,14 +320,16 @@ function QuizDialog({
               <div className="space-y-2">
                 {MODE_OPTIONS.map((option) => {
                   const active = quizMode === option.id;
+                  const disabled = option.id === 'choice-listen-to-ko' && !speechSupported;
                   return (
                     <button
                       key={option.id}
                       type="button"
+                      disabled={disabled}
                       aria-pressed={active}
                       onClick={() => setQuizMode(option.id)}
                       className={cn(
-                        'w-full rounded-lg border px-3.5 py-3 text-left transition-colors',
+                        'w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:opacity-50',
                         active
                           ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
                           : 'border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:bg-neutral-800'
@@ -291,12 +345,36 @@ function QuizDialog({
                         )}
                       >
                         {option.description}
+                        {disabled && ' (이 브라우저에서는 음성 재생을 지원하지 않습니다.)'}
                       </p>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {speechSupported && (quizMode === 'flashcard' || quizMode === 'choice-listen-to-ko') && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 dark:border-neutral-800 dark:bg-neutral-950">
+                <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                  {quizMode === 'flashcard'
+                    ? '정답 확인 시 음성 자동 재생'
+                    : '문제 표시 시 음성 자동 재생'}
+                </p>
+                <button
+                  type="button"
+                  aria-pressed={autoPlayAudio}
+                  onClick={() => setAutoPlayAudio((prev) => !prev)}
+                  className={cn(
+                    'min-h-8 shrink-0 touch-manipulation rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                    autoPlayAudio
+                      ? 'bg-brand text-brand-foreground'
+                      : 'border border-neutral-300 bg-white text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300'
+                  )}
+                >
+                  {autoPlayAudio ? '켜짐' : '꺼짐'}
+                </button>
+              </div>
+            )}
 
             {items.length > 5 && (
               <div className="space-y-2">
@@ -350,69 +428,182 @@ function QuizDialog({
           <div className="space-y-5">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
               <div
-                className="h-full rounded-full bg-neutral-900 transition-all dark:bg-neutral-100"
+                className="h-full rounded-full bg-brand transition-all"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
 
             <div className="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="outline">{currentItem.label}</Badge>
-                {speechSupported && (quizMode === 'choice-jp-to-ko' || revealed || selectedChoiceId !== null) && (
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant={activeSpeechKey === `quiz:${currentItem.id}:normal` ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() =>
-                        speakJapanese(
-                          `quiz:${currentItem.id}:normal`,
-                          'quiz',
-                          currentItem.jpSpeech,
-                          1.0
-                        )
-                      }
-                    >
-                      {activeSpeechKey === `quiz:${currentItem.id}:normal` ? (
-                        <>
-                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                          중지
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-4 w-4" aria-hidden="true" />
-                          듣기
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      variant={activeSpeechKey === `quiz:${currentItem.id}:slow` ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() =>
-                        speakJapanese(
-                          `quiz:${currentItem.id}:slow`,
-                          'quiz',
-                          currentItem.jpSpeech,
-                          0.72
-                        )
-                      }
-                    >
-                      {activeSpeechKey === `quiz:${currentItem.id}:slow` ? (
-                        <>
-                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                          중지
-                        </>
-                      ) : (
-                        <>
-                          <Volume1 className="h-4 w-4" aria-hidden="true" />
-                          천천히
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline">{currentItem.label}</Badge>
+                  {speechSupported &&
+                    (quizMode === 'flashcard' || quizMode === 'choice-listen-to-ko') && (
+                      <button
+                        type="button"
+                        aria-pressed={autoPlayAudio}
+                        onClick={() => setAutoPlayAudio((prev) => !prev)}
+                        className={cn(
+                          'min-h-7 touch-manipulation rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
+                          autoPlayAudio
+                            ? 'border-brand-border bg-brand-soft text-brand'
+                            : 'border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400'
+                        )}
+                      >
+                        자동 듣기 {autoPlayAudio ? 'ON' : 'OFF'}
+                      </button>
+                    )}
+                </div>
+                {speechSupported &&
+                  quizMode !== 'choice-listen-to-ko' &&
+                  (quizMode === 'choice-jp-to-ko' || revealed || selectedChoiceId !== null) && (
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant={activeSpeechKey === `quiz:${currentItem.id}:normal` ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() =>
+                          speakJapanese(
+                            `quiz:${currentItem.id}:normal`,
+                            'quiz',
+                            currentItem.jpSpeech,
+                            1.0
+                          )
+                        }
+                      >
+                        {activeSpeechKey === `quiz:${currentItem.id}:normal` ? (
+                          <>
+                            <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                            중지
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                            듣기
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant={activeSpeechKey === `quiz:${currentItem.id}:slow` ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() =>
+                          speakJapanese(
+                            `quiz:${currentItem.id}:slow`,
+                            'quiz',
+                            currentItem.jpSpeech,
+                            0.72
+                          )
+                        }
+                      >
+                        {activeSpeechKey === `quiz:${currentItem.id}:slow` ? (
+                          <>
+                            <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                            중지
+                          </>
+                        ) : (
+                          <>
+                            <Volume1 className="h-4 w-4" aria-hidden="true" />
+                            천천히
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
               </div>
 
-              {quizMode === 'choice-jp-to-ko' ? (
+              {quizMode === 'choice-listen-to-ko' ? (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">
+                    음성을 듣고 알맞은 한국어 뜻을 고르세요.
+                  </p>
+                  {speechSupported && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="lg"
+                        onClick={() =>
+                          speakJapanese(
+                            `quiz:${currentItem.id}:normal`,
+                            'quiz',
+                            currentItem.jpSpeech,
+                            1.0,
+                            { forceRestart: true }
+                          )
+                        }
+                      >
+                        {activeSpeechKey === `quiz:${currentItem.id}:normal` ? (
+                          <>
+                            <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+                            재생 중...
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                            다시 듣기
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() =>
+                          speakJapanese(
+                            `quiz:${currentItem.id}:slow`,
+                            'quiz',
+                            currentItem.jpSpeech,
+                            0.72,
+                            { forceRestart: true }
+                          )
+                        }
+                      >
+                        {activeSpeechKey === `quiz:${currentItem.id}:slow` ? (
+                          <>
+                            <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+                            재생 중...
+                          </>
+                        ) : (
+                          <>
+                            <Volume1 className="h-4 w-4" aria-hidden="true" />
+                            천천히 듣기
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+
+                  {selectedChoiceId !== null && (
+                    <div className="border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                      <ChunkDisplay
+                        chunks={currentItem.chunks}
+                        showSpacing={showSpacing}
+                        showPause
+                        showFurigana={showFurigana}
+                        showPronunciation={showPronunciation}
+                        showGloss={false}
+                        pronunciationFirst={pronunciationFirst}
+                        textScale={textScale}
+                        activeChunkIndex={
+                          activeSpeechKey?.startsWith(`quiz:${currentItem.id}:chunk:`)
+                            ? Number.parseInt(
+                                activeSpeechKey.slice(`quiz:${currentItem.id}:chunk:`.length),
+                                10
+                              )
+                            : null
+                        }
+                        onChunkSpeak={
+                          speechSupported
+                            ? (chunk, idx) =>
+                                speakJapanese(
+                                  `quiz:${currentItem.id}:chunk:${idx}`,
+                                  'quiz',
+                                  getChunkSpeechText(chunk),
+                                  0.92
+                                )
+                            : undefined
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : quizMode === 'choice-jp-to-ko' ? (
                 <ChunkDisplay
                   chunks={currentItem.chunks}
                   showSpacing={showSpacing}
@@ -421,6 +612,25 @@ function QuizDialog({
                   showPronunciation={false}
                   showGloss={false}
                   textScale={textScale}
+                  activeChunkIndex={
+                    activeSpeechKey?.startsWith(`quiz:${currentItem.id}:chunk:`)
+                      ? Number.parseInt(
+                          activeSpeechKey.slice(`quiz:${currentItem.id}:chunk:`.length),
+                          10
+                        )
+                      : null
+                  }
+                  onChunkSpeak={
+                    speechSupported
+                      ? (chunk, idx) =>
+                          speakJapanese(
+                            `quiz:${currentItem.id}:chunk:${idx}`,
+                            'quiz',
+                            getChunkSpeechText(chunk),
+                            0.92
+                          )
+                      : undefined
+                  }
                 />
               ) : (
                 <p className="text-xl font-semibold text-neutral-950 dark:text-neutral-50 sm:text-2xl">
@@ -437,7 +647,27 @@ function QuizDialog({
                     showFurigana={showFurigana}
                     showPronunciation={showPronunciation}
                     showGloss={false}
+                    pronunciationFirst={pronunciationFirst}
                     textScale={textScale}
+                    activeChunkIndex={
+                      activeSpeechKey?.startsWith(`quiz:${currentItem.id}:chunk:`)
+                        ? Number.parseInt(
+                            activeSpeechKey.slice(`quiz:${currentItem.id}:chunk:`.length),
+                            10
+                          )
+                        : null
+                    }
+                    onChunkSpeak={
+                      speechSupported
+                        ? (chunk, idx) =>
+                            speakJapanese(
+                              `quiz:${currentItem.id}:chunk:${idx}`,
+                              'quiz',
+                              getChunkSpeechText(chunk),
+                              0.92
+                            )
+                        : undefined
+                    }
                   />
                 </div>
               )}
@@ -473,7 +703,7 @@ function QuizDialog({
                   </Button>
                 </div>
               ) : (
-                <Button className="min-h-12 w-full" onClick={() => setRevealed(true)}>
+                <Button className="min-h-12 w-full" onClick={handleRevealFlashcard}>
                   정답 확인하기
                 </Button>
               )
@@ -483,6 +713,11 @@ function QuizDialog({
                   {currentOptions.map((option) => {
                     const isSelected = selectedChoiceId === option.id;
                     const answered = selectedChoiceId !== null;
+                    const swapOptionHierarchy =
+                      quizMode === 'choice-ko-to-jp' &&
+                      pronunciationFirst &&
+                      showPronunciation &&
+                      Boolean(option.secondaryText);
                     return (
                       <button
                         key={option.id}
@@ -498,11 +733,22 @@ function QuizDialog({
                               : 'border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-50 disabled:opacity-70 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:bg-neutral-800'
                         )}
                       >
-                        <p className="text-sm font-semibold">{option.primaryText}</p>
-                        {option.secondaryText && showPronunciation && (
-                          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                            {option.secondaryText}
-                          </p>
+                        {swapOptionHierarchy ? (
+                          <>
+                            <p className="text-sm font-semibold">{option.secondaryText}</p>
+                            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                              {option.primaryText}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm font-semibold">{option.primaryText}</p>
+                            {option.secondaryText && showPronunciation && (
+                              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                                {option.secondaryText}
+                              </p>
+                            )}
+                          </>
                         )}
                       </button>
                     );

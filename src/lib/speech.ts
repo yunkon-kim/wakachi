@@ -25,6 +25,12 @@ export interface SpeechState {
   hintMessage: string | null;
 }
 
+export interface SpeakJapaneseOptions {
+  forceRestart?: boolean;
+  onComplete?: () => void;
+  onStop?: () => void;
+}
+
 export const VOLUME_HINT_PLAYING =
   '재생 중입니다. 소리가 안 들리면 기기 미디어 음량과 무음 스위치(iPhone 측면 버튼)를 확인해 주세요.';
 export const VOLUME_HINT_CHECK =
@@ -223,6 +229,11 @@ let speechState: SpeechState = INITIAL_SPEECH_STATE;
 let startWatchdogTimer: number | null = null;
 let hintClearTimer: number | null = null;
 let pendingVoicesRetryCleanup: (() => void) | null = null;
+let activeCallbacks: {
+  key: string;
+  onComplete?: () => void;
+  onStop?: () => void;
+} | null = null;
 let hasShownVolumeHint = false;
 let lastCompletedKey: string | null = null;
 let lastCompletedAt = 0;
@@ -298,6 +309,8 @@ export function stopSpeech(): void {
   clearStartWatchdog();
   clearHintTimer();
   clearVoicesRetry();
+  const prevCallbacks = activeCallbacks;
+  activeCallbacks = null;
   if (isSpeechSupported()) {
     window.speechSynthesis.cancel();
   }
@@ -309,19 +322,21 @@ export function stopSpeech(): void {
   ) {
     updateSpeechState(INITIAL_SPEECH_STATE);
   }
+  prevCallbacks?.onStop?.();
 }
 
 export function speakJapanese(
   speechKey: string,
   ownerId: string,
   text: string,
-  rate = 1.0
+  rate = 1.0,
+  options?: SpeakJapaneseOptions
 ): void {
   if (!isSpeechSupported()) {
     return;
   }
 
-  if (speechState.activeKey === speechKey) {
+  if (speechState.activeKey === speechKey && !options?.forceRestart) {
     stopSpeech();
     return;
   }
@@ -329,6 +344,9 @@ export function speakJapanese(
   clearStartWatchdog();
   clearHintTimer();
   clearVoicesRetry();
+  const prevCallbacks = activeCallbacks;
+  activeCallbacks = null;
+  prevCallbacks?.onStop?.();
 
   const inAppInfo = readInAppBrowserSnapshot();
   const sanitizedText = sanitizeJapaneseForSpeech(text);
@@ -344,8 +362,18 @@ export function speakJapanese(
       hintOwner: null,
       hintMessage: null,
     });
+    options?.onStop?.();
     return;
   }
+
+  activeCallbacks =
+    options?.onComplete || options?.onStop
+      ? {
+          key: speechKey,
+          onComplete: options.onComplete,
+          onStop: options.onStop,
+        }
+      : null;
 
   // Avoid calling cancel() when idle, which can swallow the first utterance on Chromium.
   if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -414,10 +442,20 @@ export function speakJapanese(
             updateSpeechState(INITIAL_SPEECH_STATE);
           }
         }, 4500);
+        if (activeCallbacks?.key === speechKey) {
+          const cb = activeCallbacks;
+          activeCallbacks = null;
+          cb.onComplete?.();
+        }
         return;
       }
 
       updateSpeechState(INITIAL_SPEECH_STATE);
+      if (activeCallbacks?.key === speechKey) {
+        const cb = activeCallbacks;
+        activeCallbacks = null;
+        cb.onComplete?.();
+      }
     };
 
     utterance.onerror = (event) => {
@@ -429,8 +467,13 @@ export function speakJapanese(
       if (speechState.activeKey !== speechKey) {
         return;
       }
+      const cb = activeCallbacks?.key === speechKey ? activeCallbacks : null;
+      if (cb) {
+        activeCallbacks = null;
+      }
       if (event.error === 'canceled' || event.error === 'interrupted') {
         updateSpeechState(INITIAL_SPEECH_STATE);
+        cb?.onStop?.();
         return;
       }
       updateSpeechState({
@@ -441,6 +484,7 @@ export function speakJapanese(
         hintOwner: null,
         hintMessage: null,
       });
+      cb?.onStop?.();
     };
 
     return utterance;
@@ -483,6 +527,10 @@ export function speakJapanese(
       startWatchdogTimer = null;
       clearVoicesRetry();
       if (!started && speechState.activeKey === speechKey && !window.speechSynthesis.speaking) {
+        const cb = activeCallbacks?.key === speechKey ? activeCallbacks : null;
+        if (cb) {
+          activeCallbacks = null;
+        }
         window.speechSynthesis.cancel();
         updateSpeechState({
           activeKey: null,
@@ -492,6 +540,7 @@ export function speakJapanese(
           hintOwner: null,
           hintMessage: null,
         });
+        cb?.onStop?.();
       }
     }, watchdogDelay);
   }

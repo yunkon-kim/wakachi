@@ -30,6 +30,7 @@ import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
 import {
   findSwappableChunkIndex,
+  getChunkSpeechText,
   joinKoreanPronunciation,
   joinPlainJapanese,
   joinSpeechJapanese,
@@ -47,6 +48,7 @@ export interface PhraseCardProps {
   showFurigana: boolean;
   showPronunciation: boolean;
   showGloss: boolean;
+  pronunciationFirst?: boolean;
   textScale: TextScale;
   isBookmarked: boolean;
   speechSupported: boolean;
@@ -67,6 +69,7 @@ export function PhraseCard({
   showFurigana,
   showPronunciation,
   showGloss,
+  pronunciationFirst = false,
   textScale,
   isBookmarked,
   speechSupported,
@@ -109,6 +112,11 @@ export function PhraseCard({
 
   const normalSpeechKey = `${phrase.id}:normal`;
   const slowSpeechKey = `${phrase.id}:slow`;
+  const chunkSpeechPrefix = `${phrase.id}:chunk:`;
+  const activeChunkIndex =
+    activeSpeechKey && activeSpeechKey.startsWith(chunkSpeechPrefix)
+      ? Number.parseInt(activeSpeechKey.slice(chunkSpeechPrefix.length), 10)
+      : null;
   const isSpeakingNormal = activeSpeechKey === normalSpeechKey;
   const isSpeakingSlow = activeSpeechKey === slowSpeechKey;
 
@@ -216,9 +224,22 @@ export function PhraseCard({
             showFurigana={showFurigana}
             showPronunciation={showPronunciation}
             showGloss={showGloss}
+            pronunciationFirst={pronunciationFirst}
             textScale={textScale}
             swappableChunkIndex={swapChunkIndex}
             isSwapped={isSwapped}
+            activeChunkIndex={Number.isNaN(activeChunkIndex) ? null : activeChunkIndex}
+            onChunkSpeak={
+              speechSupported
+                ? (chunk, idx) =>
+                    speakJapanese(
+                      `${chunkSpeechPrefix}${idx}`,
+                      phrase.id,
+                      getChunkSpeechText(chunk),
+                      0.92
+                    )
+                : undefined
+            }
           />
 
           {hasSwapControls && swappableChunk && (
@@ -296,52 +317,104 @@ export function PhraseCard({
 
               <div className="flex items-start justify-between gap-2 border-t border-neutral-200/80 pt-2.5 dark:border-neutral-800">
                 <div className="space-y-0.5">
-                  <p
-                    className={cn(
-                      'font-semibold text-neutral-950 dark:text-neutral-50',
-                      isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
-                    )}
-                  >
-                    {activeReply.chunks.map((chunk, idx) => {
-                      const hasPause =
-                        showPause && chunk.pauseAfter && idx < activeReply.chunks.length - 1;
-                      const hasSpaceAfter =
-                        showSpacing && !hasPause && idx < activeReply.chunks.length - 1;
-                      return (
-                        <Fragment key={idx}>
-                          {showFurigana && needsFurigana(chunk) ? (
-                            <ruby>
-                              {chunk.jp}
-                              <rt className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
-                                {chunk.kana}
-                              </rt>
-                            </ruby>
-                          ) : (
-                            <span>{chunk.jp}</span>
+                  {pronunciationFirst && showPronunciation ? (
+                    <>
+                      <p
+                        className={cn(
+                          'font-semibold text-neutral-950 dark:text-neutral-50',
+                          isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
+                        )}
+                      >
+                        <TipText
+                          text={
+                            showPause
+                              ? joinSpokenPronunciation(activeReply.chunks)
+                              : joinKoreanPronunciation(activeReply.chunks)
+                          }
+                          showSpacing={true}
+                          showPause={showPause}
+                        />
+                      </p>
+                      <p
+                        className={cn(
+                          'font-normal text-neutral-500 dark:text-neutral-400',
+                          isScaled ? 'text-sm leading-relaxed' : 'text-xs leading-relaxed'
+                        )}
+                      >
+                        {activeReply.chunks.map((chunk, idx) => {
+                          const hasPause =
+                            showPause && chunk.pauseAfter && idx < activeReply.chunks.length - 1;
+                          const hasSpaceAfter =
+                            showSpacing && !hasPause && idx < activeReply.chunks.length - 1;
+                          return (
+                            <Fragment key={idx}>
+                              {showFurigana && needsFurigana(chunk) ? (
+                                <ruby>
+                                  {chunk.jp}
+                                  <rt className="text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                                    {chunk.kana}
+                                  </rt>
+                                </ruby>
+                              ) : (
+                                <span>{chunk.jp}</span>
+                              )}
+                              {hasPause && <InlinePauseBadge />}
+                              {hasSpaceAfter && ' '}
+                            </Fragment>
+                          );
+                        })}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p
+                        className={cn(
+                          'font-semibold text-neutral-950 dark:text-neutral-50',
+                          isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
+                        )}
+                      >
+                        {activeReply.chunks.map((chunk, idx) => {
+                          const hasPause =
+                            showPause && chunk.pauseAfter && idx < activeReply.chunks.length - 1;
+                          const hasSpaceAfter =
+                            showSpacing && !hasPause && idx < activeReply.chunks.length - 1;
+                          return (
+                            <Fragment key={idx}>
+                              {showFurigana && needsFurigana(chunk) ? (
+                                <ruby>
+                                  {chunk.jp}
+                                  <rt className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
+                                    {chunk.kana}
+                                  </rt>
+                                </ruby>
+                              ) : (
+                                <span>{chunk.jp}</span>
+                              )}
+                              {hasPause && <InlinePauseBadge />}
+                              {hasSpaceAfter && ' '}
+                            </Fragment>
+                          );
+                        })}
+                      </p>
+                      {showPronunciation && (
+                        <p
+                          className={cn(
+                            'font-medium text-neutral-700 dark:text-neutral-300',
+                            isScaled ? 'text-sm' : 'text-xs'
                           )}
-                          {hasPause && <InlinePauseBadge />}
-                          {hasSpaceAfter && ' '}
-                        </Fragment>
-                      );
-                    })}
-                  </p>
-                  {showPronunciation && (
-                    <p
-                      className={cn(
-                        'font-medium text-neutral-700 dark:text-neutral-300',
-                        isScaled ? 'text-sm' : 'text-xs'
+                        >
+                          <TipText
+                            text={
+                              showPause
+                                ? joinSpokenPronunciation(activeReply.chunks)
+                                : joinKoreanPronunciation(activeReply.chunks)
+                            }
+                            showSpacing={true}
+                            showPause={showPause}
+                          />
+                        </p>
                       )}
-                    >
-                      <TipText
-                        text={
-                          showPause
-                            ? joinSpokenPronunciation(activeReply.chunks)
-                            : joinKoreanPronunciation(activeReply.chunks)
-                        }
-                        showSpacing={true}
-                        showPause={showPause}
-                      />
-                    </p>
+                    </>
                   )}
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">{activeReply.ko}</p>
                 </div>

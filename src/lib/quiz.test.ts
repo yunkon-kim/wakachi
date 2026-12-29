@@ -55,4 +55,15 @@ describe('quiz helpers', () => {
     expect(jpToKo.find((o) => o.isCorrect)?.primaryText).toBe('뜻 1');
     expect(jpToKo.find((o) => o.isCorrect)?.secondaryText).toBeUndefined();
   });
+
+  it('builds 4 Korean meaning choices for listening quiz mode', () => {
+    const target = makeItem(1);
+    const pool = [makeItem(1), makeItem(2), makeItem(3), makeItem(4), makeItem(5)];
+    const listenOptions = buildChoiceOptions(target, pool, pool, 'jp-to-ko', 4, deterministicRng);
+    expect(listenOptions).toHaveLength(4);
+    expect(listenOptions.filter((o) => o.isCorrect)).toHaveLength(1);
+    expect(new Set(listenOptions.map((o) => o.primaryText)).size).toBe(4);
+    expect(listenOptions.find((o) => o.isCorrect)?.primaryText).toBe('뜻 1');
+    expect(listenOptions.find((o) => o.isCorrect)?.secondaryText).toBeUndefined();
+  });
 });

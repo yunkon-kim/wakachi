@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   GraduationCap,
+  Headphones,
   Maximize2,
   Pencil,
   Plus,
@@ -26,6 +27,7 @@ import { PhraseCard } from '@/components/PhraseCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { type AudioLoopItem } from '@/lib/audioLoop';
 import {
   buildChunksFromCustomEntry,
   buildNotebookBackup,
@@ -47,7 +49,13 @@ import {
 } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
-import { joinPlainJapanese, joinSpeechJapanese } from '@/lib/wakachi';
+import {
+  getChunkSpeechText,
+  joinKoreanPronunciation,
+  joinPlainJapanese,
+  joinSpacedJapanese,
+  joinSpeechJapanese,
+} from '@/lib/wakachi';
 import type { CategoryId, PhraseWithCategory } from '@/types/phrase';
 
 type SavedSourceFilter = 'all' | 'custom' | 'bookmarks';
@@ -64,6 +72,7 @@ export interface SavedNotebookViewProps {
   showFurigana: boolean;
   showPronunciation: boolean;
   showGloss: boolean;
+  pronunciationFirst?: boolean;
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
@@ -76,6 +85,7 @@ export interface SavedNotebookViewProps {
   onClearBookmarks: () => void;
   onShowBigText: (phrase: PhraseWithCategory, swapIndex: number | null) => void;
   onStartQuiz: (title: string, items: QuizItem[]) => void;
+  onStartAudioLoop?: (title: string, items: AudioLoopItem[]) => void;
   onOpenAddEntry: () => void;
   onEditEntry: (entry: CustomEntry) => void;
   onDeleteEntry: (entryId: string) => void;
@@ -96,6 +106,7 @@ export function SavedNotebookView({
   showFurigana,
   showPronunciation,
   showGloss,
+  pronunciationFirst = false,
   textScale,
   speechSupported,
   activeSpeechKey,
@@ -108,6 +119,7 @@ export function SavedNotebookView({
   onClearBookmarks,
   onShowBigText,
   onStartQuiz,
+  onStartAudioLoop,
   onOpenAddEntry,
   onEditEntry,
   onDeleteEntry,
@@ -139,6 +151,28 @@ export function SavedNotebookView({
       ...visibleBookmarks.map((phrase) =>
         phraseToQuizItem(phrase, categoryLabelMap.get(phrase.category) ?? phrase.category)
       ),
+    ];
+  }
+
+  function buildVisibleAudioLoopItems(): AudioLoopItem[] {
+    return [
+      ...visibleCustomEntries.map((entry) => {
+        const chunks = buildChunksFromCustomEntry(entry);
+        return {
+          id: entry.id,
+          ko: entry.ko,
+          jpSpaced: joinSpacedJapanese(chunks),
+          jpSpeech: joinSpeechJapanese(chunks),
+          koPron: joinKoreanPronunciation(chunks),
+        };
+      }),
+      ...visibleBookmarks.map((phrase) => ({
+        id: phrase.id,
+        ko: phrase.ko,
+        jpSpaced: joinSpacedJapanese(phrase.chunks),
+        jpSpeech: joinSpeechJapanese(phrase.chunks),
+        koPron: joinKoreanPronunciation(phrase.chunks),
+      })),
     ];
   }
 
@@ -242,14 +276,26 @@ export function SavedNotebookView({
             직접 추가
           </Button>
           {totalVisible > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onStartQuiz(quizTitle, buildVisibleQuizItems())}
-            >
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              시험 보기
-            </Button>
+            <>
+              {speechSupported && onStartAudioLoop && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onStartAudioLoop(quizTitle, buildVisibleAudioLoopItems())}
+                >
+                  <Headphones className="h-4 w-4" aria-hidden="true" />
+                  연속 듣기
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onStartQuiz(quizTitle, buildVisibleQuizItems())}
+              >
+                <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                시험 보기
+              </Button>
+            </>
           )}
           <Button
             variant="ghost"
@@ -362,6 +408,7 @@ export function SavedNotebookView({
               showPause={showPause}
               showFurigana={showFurigana}
               showPronunciation={showPronunciation}
+              pronunciationFirst={pronunciationFirst}
               textScale={textScale}
               speechSupported={speechSupported}
               activeSpeechKey={activeSpeechKey}
@@ -384,6 +431,7 @@ export function SavedNotebookView({
               showFurigana={showFurigana}
               showPronunciation={showPronunciation}
               showGloss={showGloss}
+              pronunciationFirst={pronunciationFirst}
               isBookmarked
               textScale={textScale}
               speechSupported={speechSupported}
@@ -438,6 +486,7 @@ export interface CustomEntryCardProps {
   showPause?: boolean;
   showFurigana?: boolean;
   showPronunciation: boolean;
+  pronunciationFirst?: boolean;
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
@@ -455,6 +504,7 @@ export function CustomEntryCard({
   showPause = true,
   showFurigana = true,
   showPronunciation,
+  pronunciationFirst = false,
   textScale,
   speechSupported,
   activeSpeechKey,
@@ -475,6 +525,11 @@ export function CustomEntryCard({
   const isScaled = textScale === 'large';
   const normalSpeechKey = `${entry.id}:normal`;
   const slowSpeechKey = `${entry.id}:slow`;
+  const chunkSpeechPrefix = `${entry.id}:chunk:`;
+  const activeChunkIndex =
+    activeSpeechKey && activeSpeechKey.startsWith(chunkSpeechPrefix)
+      ? Number.parseInt(activeSpeechKey.slice(chunkSpeechPrefix.length), 10)
+      : null;
   const isSpeakingNormal = activeSpeechKey === normalSpeechKey;
   const isSpeakingSlow = activeSpeechKey === slowSpeechKey;
 
@@ -571,7 +626,20 @@ export function CustomEntryCard({
           showFurigana={showFurigana}
           showPronunciation={showPronunciation}
           showGloss={false}
+          pronunciationFirst={pronunciationFirst}
           textScale={textScale}
+          activeChunkIndex={Number.isNaN(activeChunkIndex) ? null : activeChunkIndex}
+          onChunkSpeak={
+            speechSupported
+              ? (chunk, idx) =>
+                  speakJapanese(
+                    `${chunkSpeechPrefix}${idx}`,
+                    entry.id,
+                    getChunkSpeechText(chunk),
+                    0.92
+                  )
+              : undefined
+          }
         />
 
         <div className="space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
