@@ -12,6 +12,7 @@ function makeItem(index: number): QuizItem {
     ko: `뜻 ${index}`,
     chunks: [{ jp: `日本語${index}`, kana: `日本語${index}`, koPron: `발음 ${index}` }],
     jpPlain: `日本語${index}`,
+    jpSpeech: `日本語${index}`,
     jpSpaced: `日本語${index}`,
     koPron: `발음 ${index}`,
     label: '테스트',

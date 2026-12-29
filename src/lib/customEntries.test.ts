@@ -80,6 +80,34 @@ describe('customEntries helpers', () => {
     ]);
   });
 
+  it('parses inline kanji(kana) furigana into jp, kana, and speechText while deduping', () => {
+    expect(
+      buildChunksFromCustomEntry({
+        jp: 'お水(みず)を ください。',
+        koPron: '오미즈오 쿠다사이',
+      })
+    ).toEqual([
+      { jp: 'お水を', kana: 'おみずを', koPron: '오미즈오', speechText: 'おみずを' },
+      { jp: 'ください。', kana: 'ください。', koPron: '쿠다사이' },
+    ]);
+
+    const existing = [
+      createCustomEntryRecord(
+        { ko: '물 주세요', jp: 'お水を ください。', koPron: '' },
+        '2026-12-30T00:00:00.000Z',
+        'c1'
+      ),
+    ];
+    const incoming = [
+      createCustomEntryRecord(
+        { ko: '물 주세요', jp: 'お水(みず)を ください。', koPron: '' },
+        '2026-12-30T00:01:00.000Z',
+        'c2'
+      ),
+    ];
+    expect(mergeCustomEntries(existing, incoming).addedCount).toBe(0);
+  });
+
   it('round-trips notebook backups and rejects malformed or unknown schemas', () => {
     const entry = createCustomEntryRecord(
       { ko: '영수증 주세요', jp: '領収書を ください。', koPron: '료-슈-쇼오 쿠다사이', note: '출장' },

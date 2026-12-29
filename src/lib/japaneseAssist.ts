@@ -4,6 +4,100 @@ export const QUICK_NOTE_PRESETS = ['여행', '출장', '과외', '식당', '쇼�
 
 const PAUSE_TOKEN_TRIMMED = '[쉼]';
 const KANJI_PATTERN = /[\u4e00-\u9faf\u3400-\u4dbf々]/;
+const LEADING_LIST_MARKER_PATTERN =
+  /^(?:[-*+]\s*\[[ xX\u2713\u2714]\]\s*|\[[ xX\u2713\u2714]\]\s*|[-*+\u2022\u25e6\u25aa\u25ab\u25b8\u2023\u203b\u30fb\u00b7\u2610\u2611\u2713\u2714\u25cb\u25cf\u25ef\u25c9]\s+|\d+[.)]\s+)/;
+
+/**
+ * Strips leading checklist/bullet markers copied from notes apps (e.g., "- [ ] ", "1. ")
+ * while keeping normal leading numbers like "1日(ついたち)" or "3泊4日" intact.
+ */
+export function cleanPastedLine(raw: string): string {
+  let cleaned = raw.replace(/[\r\n]+/g, ' ').trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = cleaned.replace(LEADING_LIST_MARKER_PATTERN, '').trimStart();
+    if (next === cleaned) {
+      break;
+    }
+    cleaned = next;
+  }
+  return cleaned;
+}
+export const INLINE_FURIGANA_PATTERN =
+  /([0-9０-９\u4e00-\u9faf\u3400-\u4dbf々]+)[(（]([\u3040-\u309f\u30a0-\u30ffー]+)[)）]/g;
+
+/**
+ * Parses inline Format-1 furigana annotations like "領収書(りょうしゅうしょ)を"
+ * or "お水（みず）を" into display kanji (jp) and pure reading (kana).
+ */
+export function parseInlineFuriganaToken(token: string): {
+  jp: string;
+  kana: string;
+  hasFurigana: boolean;
+} {
+  INLINE_FURIGANA_PATTERN.lastIndex = 0;
+  if (!INLINE_FURIGANA_PATTERN.test(token)) {
+    return { jp: token, kana: token, hasFurigana: false };
+  }
+  INLINE_FURIGANA_PATTERN.lastIndex = 0;
+  const jp = token.replace(INLINE_FURIGANA_PATTERN, '$1');
+  INLINE_FURIGANA_PATTERN.lastIndex = 0;
+  const kana = token.replace(INLINE_FURIGANA_PATTERN, '$2');
+  return { jp, kana, hasFurigana: jp !== kana };
+}
+
+function autoSpaceSingleClause(clause: string): string {
+  const compact = clause.replace(/\s+/g, '');
+  if (!compact) {
+    return '';
+  }
+
+  // Extract inline furigana annotations with their character offsets in the clean string
+  // so Intl.Segmenter operates on natural Japanese and annotations stay attached accurately.
+  const annotations: Array<{ offset: number; rawParen: string }> = [];
+  let clean = '';
+  let lastIndex = 0;
+  INLINE_FURIGANA_PATTERN.lastIndex = 0;
+  let match: RegExpExecArray | null = INLINE_FURIGANA_PATTERN.exec(compact);
+  while (match !== null) {
+    const baseText = match[1];
+    const readingText = match[2];
+    const openParen = match[0].includes('（') ? '（' : '(';
+    const closeParen = openParen === '（' ? '）' : ')';
+    clean += compact.slice(lastIndex, match.index) + baseText;
+    annotations.push({
+      offset: clean.length,
+      rawParen: `${openParen}${readingText}${closeParen}`,
+    });
+    lastIndex = match.index + match[0].length;
+    match = INLINE_FURIGANA_PATTERN.exec(compact);
+  }
+  clean += compact.slice(lastIndex);
+
+  const spacedChunks = mergeBunsetsuTokens(segmentClause(clean));
+  if (annotations.length === 0) {
+    return spacedChunks.join(' ');
+  }
+
+  let cursor = 0;
+  let annIdx = 0;
+  const restored = spacedChunks.map((chunk) => {
+    const chunkStart = cursor;
+    const chunkEnd = cursor + chunk.length;
+    let out = '';
+    let localPos = 0;
+    while (annIdx < annotations.length && annotations[annIdx].offset <= chunkEnd) {
+      const targetLocal = annotations[annIdx].offset - chunkStart;
+      out += chunk.slice(localPos, targetLocal) + annotations[annIdx].rawParen;
+      localPos = targetLocal;
+      annIdx += 1;
+    }
+    out += chunk.slice(localPos);
+    cursor = chunkEnd;
+    return out;
+  });
+
+  return restored.join(' ');
+}
 const PUNCTUATION_ONLY_PATTERN = /^[。？！、?!,.]+$/;
 const TRAILING_PUNCTUATION_PATTERN = /[。？！、?!.,]+$/;
 const DIGITS_ONLY_PATTERN = /^[0-9０-９]+$/;
@@ -210,14 +304,14 @@ function mergeBunsetsuTokens(rawTokens: string[]): string[] {
  * Automatically inserts Wakachi Bunsetsu spaces into Japanese text while preserving [쉼] markers.
  */
 export function autoSpaceJapanese(raw: string): string {
-  const trimmed = raw.trim();
+  const trimmed = cleanPastedLine(raw);
   if (!trimmed) {
     return '';
   }
 
   const clauses = trimmed
     .split(/\s*\[쉼\]\s*/)
-    .map((clause) => mergeBunsetsuTokens(segmentClause(clause)).join(' '))
+    .map((clause) => autoSpaceSingleClause(clause))
     .filter((clause) => clause.length > 0);
 
   return clauses.join(TIP_PAUSE_TOKEN);
@@ -552,11 +646,16 @@ export function kanaToKoreanPronunciation(input: string): { text: string; hasKan
     return { text: '', hasKanji: false };
   }
 
-  const hasKanji = KANJI_PATTERN.test(trimmed);
-  const tokens = trimmed.split(/\s+/).filter((token) => token.length > 0);
+  const resolvedTokens = trimmed
+    .split(/\s+/)
+    .filter((token) => token.length > 0)
+    .map((token) => (token === PAUSE_TOKEN_TRIMMED ? token : parseInlineFuriganaToken(token).kana));
+  const hasKanji = resolvedTokens.some(
+    (token) => token !== PAUSE_TOKEN_TRIMMED && KANJI_PATTERN.test(token)
+  );
   const converted: string[] = [];
 
-  for (const token of tokens) {
+  for (const token of resolvedTokens) {
     if (token === PAUSE_TOKEN_TRIMMED) {
       converted.push(PAUSE_TOKEN_TRIMMED);
     } else {

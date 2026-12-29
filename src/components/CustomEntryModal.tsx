@@ -1,7 +1,7 @@
 'use client';
 
 import { Mic, Scissors, Sparkles, Square, Volume2, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ClipboardEvent, type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChunkDisplay } from '@/components/ChunkDisplay';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/lib/customEntries';
 import {
   autoSpaceJapanese,
+  cleanPastedLine,
   kanaToKoreanPronunciation,
   QUICK_NOTE_PRESETS,
   toggleCustomPauseBetween,
@@ -18,7 +19,7 @@ import {
 import { speakJapanese, stopSpeech } from '@/lib/speech';
 import { cn } from '@/lib/utils';
 import { isVoiceInputSupported, startVoiceInput, type VoiceInputLang } from '@/lib/voiceInput';
-import { joinPlainJapanese } from '@/lib/wakachi';
+import { joinSpeechJapanese } from '@/lib/wakachi';
 
 const PREVIEW_SPEECH_KEY = 'custom-entry-preview';
 const PREVIEW_OWNER_KEY = 'custom-entry-modal';
@@ -184,6 +185,23 @@ function CustomEntryDialog({
     setError(null);
   }
 
+  function handleSmartPaste(
+    event: ClipboardEvent<HTMLInputElement>,
+    currentValue: string,
+    setter: (next: string) => void
+  ) {
+    const pasted = event.clipboardData.getData('text');
+    if (!pasted) return;
+    const cleaned = cleanPastedLine(pasted);
+    if (cleaned === pasted) return;
+    event.preventDefault();
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? currentValue.length;
+    const end = input.selectionEnd ?? currentValue.length;
+    setter(currentValue.slice(0, start) + cleaned + currentValue.slice(end));
+    if (error) setError(null);
+  }
+
   function handleAutoFillPronunciation() {
     if (!hasJapanese) return;
     const result = kanaToKoreanPronunciation(jp);
@@ -312,6 +330,7 @@ function CustomEntryDialog({
               id="custom-entry-ko"
               type="text"
               value={ko}
+              onPaste={(event) => handleSmartPaste(event, ko, setKo)}
               onChange={(event) => {
                 setKo(event.target.value);
                 if (error) setError(null);
@@ -338,7 +357,7 @@ function CustomEntryDialog({
                     className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
                   >
                     <Scissors className="h-3 w-3" aria-hidden="true" />
-                    자동 띄어쓰기
+                    띄어쓰기 적용
                   </button>
                 )}
 
@@ -374,11 +393,12 @@ function CustomEntryDialog({
               id="custom-entry-jp"
               type="text"
               value={jp}
+              onPaste={(event) => handleSmartPaste(event, jp, setJp)}
               onChange={(event) => {
                 setJp(event.target.value);
                 if (error) setError(null);
               }}
-              placeholder="예: お水を もう一杯 ください。"
+              placeholder="예: お水(みず)を もう一杯(いっぱい) ください。"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-200 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus:border-neutral-300 dark:focus:ring-neutral-800"
             />
           </div>
@@ -395,7 +415,7 @@ function CustomEntryDialog({
                 htmlFor="custom-entry-pron"
                 className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
               >
-                한국어 발음 <span className="text-xs font-normal text-neutral-500">(선택)</span>
+                발음 / 읽기 <span className="text-xs font-normal text-neutral-500">(선택)</span>
               </label>
               {hasJapanese && (
                 <button
@@ -412,11 +432,12 @@ function CustomEntryDialog({
               id="custom-entry-pron"
               type="text"
               value={koPron}
+              onPaste={(event) => handleSmartPaste(event, koPron, setKoPron)}
               onChange={(event) => {
                 setKoPron(event.target.value);
                 if (pronNotice) setPronNotice(null);
               }}
-              placeholder="예: 오미즈오 모- 잇파이 쿠다사이 (장음 -)"
+              placeholder="예: 오미즈오 모- 잇파이 쿠다사이 (또는 일본어 읽기)"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-200 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus:border-neutral-300 dark:focus:ring-neutral-800"
             />
             {pronNotice && (
@@ -477,7 +498,7 @@ function CustomEntryDialog({
                       speakJapanese(
                         PREVIEW_SPEECH_KEY,
                         PREVIEW_OWNER_KEY,
-                        joinPlainJapanese(previewChunks),
+                        joinSpeechJapanese(previewChunks),
                         0.95
                       )
                     }
@@ -500,7 +521,7 @@ function CustomEntryDialog({
                 chunks={previewChunks}
                 showSpacing
                 showPause
-                showFurigana={false}
+                showFurigana
                 showPronunciation={koPron.trim().length > 0}
                 showGloss={false}
               />

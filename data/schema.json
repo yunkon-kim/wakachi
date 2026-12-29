@@ -155,6 +155,11 @@
           "minLength": 1,
           "description": "Korean pronunciation guide for this chunk."
         },
+        "speechText": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional kana-friendly text used for TTS speech synthesis when kanji may be misread."
+        },
         "gloss": {
           "type": "string",
           "minLength": 1,
@@ -203,6 +208,11 @@
           "type": "string",
           "minLength": 1,
           "description": "Korean pronunciation guide for the replacement chunk."
+        },
+        "speechText": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional kana-friendly text used for TTS speech synthesis when kanji may be misread."
         },
         "gloss": {
           "type": "string",

@@ -240,4 +240,22 @@ describe('search helpers', () => {
     expect(searchCustomEntries(entries, 'ㅇㅇ')[0]?.id).toBe('c1');
     expect(searchCustomEntries(entries, '료슈쇼오')[0]?.id).toBe('c2');
   });
+
+  it('searches custom notebook entries with inline furigana by plain kanji or kana', () => {
+    const entries = [
+      {
+        id: 'c3',
+        ko: '물 주세요.',
+        jp: 'お水(みず)を ください。',
+        koPron: '오미즈오 쿠다사이',
+        note: '식당',
+        createdAt: '2026-12-30T00:00:00.000Z',
+        updatedAt: '2026-12-30T00:00:00.000Z',
+      },
+    ];
+
+    expect(searchCustomEntries(entries, 'お水を')[0]?.id).toBe('c3');
+    expect(searchCustomEntries(entries, 'おみず')[0]?.id).toBe('c3');
+    expect(searchCustomEntries(entries, 'お水(みず)')[0]?.id).toBe('c3');
+  });
 });

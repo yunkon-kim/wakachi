@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoSpaceJapanese,
+  cleanPastedLine,
   kanaToKoreanPronunciation,
+  parseInlineFuriganaToken,
   toggleCustomPauseBetween,
 } from '@/lib/japaneseAssist';
 
@@ -78,5 +80,59 @@ describe('toggleCustomPauseBetween', () => {
       jp: 'お水を [쉼] ください。',
       koPron: '오미즈오쿠다사이',
     });
+  });
+});
+
+describe('inline furigana parsing', () => {
+  it('parses half-width and full-width kanji(kana) annotations cleanly', () => {
+    expect(parseInlineFuriganaToken('領収書(りょうしゅうしょ)を')).toEqual({
+      jp: '領収書を',
+      kana: 'りょうしゅうしょを',
+      hasFurigana: true,
+    });
+    expect(parseInlineFuriganaToken('お水（みず）を')).toEqual({
+      jp: 'お水を',
+      kana: 'おみずを',
+      hasFurigana: true,
+    });
+    expect(parseInlineFuriganaToken('1日(ついたち)')).toEqual({
+      jp: '1日',
+      kana: 'ついたち',
+      hasFurigana: true,
+    });
+    expect(parseInlineFuriganaToken('普通(plain)')).toEqual({
+      jp: '普通(plain)',
+      kana: '普通(plain)',
+      hasFurigana: false,
+    });
+  });
+
+  it('preserves inline furigana during auto-spacing and converts readings to koPron', () => {
+    expect(autoSpaceJapanese('領収書(りょうしゅうしょ)をお願(ねが)いします。')).toBe(
+      '領収書(りょうしゅうしょ)を お願(ねが)いします。'
+    );
+    expect(kanaToKoreanPronunciation('領収書(りょうしゅうしょ)を お願(ねが)いします。')).toEqual({
+      text: '료-슈-쇼오 오네가이시마스',
+      hasKanji: false,
+    });
+  });
+});
+
+describe('cleanPastedLine', () => {
+  it('strips leading checklist and bullet markers copied from notes apps', () => {
+    expect(cleanPastedLine('- [ ] 領収書(りょうしゅうしょ)をお願いします。')).toBe(
+      '領収書(りょうしゅうしょ)をお願いします。'
+    );
+    expect(cleanPastedLine('- [x] 물 한 잔 주세요')).toBe('물 한 잔 주세요');
+    expect(cleanPastedLine('\u2610 お水を ください。')).toBe('お水を ください。');
+    expect(cleanPastedLine('\u2022 계산해 주세요')).toBe('계산해 주세요');
+    expect(cleanPastedLine('- 안녕하세요')).toBe('안녕하세요');
+    expect(cleanPastedLine('1. お願いします。')).toBe('お願いします。');
+    expect(cleanPastedLine('2) ありがとう\nございます。')).toBe('ありがとう ございます。');
+  });
+
+  it('preserves normal numbers at the start of Japanese phrases', () => {
+    expect(cleanPastedLine('1日(ついたち)')).toBe('1日(ついたち)');
+    expect(cleanPastedLine('3泊4日 滞在する 予定です。')).toBe('3泊4日 滞在する 予定です。');
   });
 });

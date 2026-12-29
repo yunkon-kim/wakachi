@@ -3,6 +3,7 @@ import {
   joinKoreanPronunciation,
   joinPlainJapanese,
   joinSpacedJapanese,
+  joinSpeechJapanese,
 } from '@/lib/wakachi';
 import type { Chunk, PhraseWithCategory } from '@/types/phrase';
 
@@ -13,6 +14,7 @@ export interface QuizItem {
   ko: string;
   chunks: Chunk[];
   jpPlain: string;
+  jpSpeech: string;
   jpSpaced: string;
   koPron: string;
   label: string;
@@ -32,6 +34,7 @@ export function phraseToQuizItem(phrase: PhraseWithCategory, categoryLabel: stri
     ko: phrase.ko,
     chunks: phrase.chunks,
     jpPlain: joinPlainJapanese(phrase.chunks),
+    jpSpeech: joinSpeechJapanese(phrase.chunks),
     jpSpaced: joinSpacedJapanese(phrase.chunks),
     koPron: joinKoreanPronunciation(phrase.chunks),
     label: categoryLabel,
@@ -45,6 +48,7 @@ export function customEntryToQuizItem(entry: CustomEntry): QuizItem {
     ko: entry.ko,
     chunks,
     jpPlain: joinPlainJapanese(chunks),
+    jpSpeech: joinSpeechJapanese(chunks),
     jpSpaced: joinSpacedJapanese(chunks),
     koPron: joinKoreanPronunciation(chunks),
     label: entry.note || '직접 추가',

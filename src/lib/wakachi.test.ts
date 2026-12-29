@@ -6,6 +6,7 @@ import {
   joinKoreanPronunciation,
   joinPlainJapanese,
   joinSpacedJapanese,
+  joinSpeechJapanese,
   joinSpokenJapanese,
   joinSpokenPronunciation,
   needsFurigana,
@@ -40,6 +41,22 @@ describe('wakachi helpers', () => {
   it('joins spoken Japanese and pronunciation with pause token only at breath pauses', () => {
     expect(joinSpokenJapanese(sampleChunks)).toBe('韓国語のメニューは [쉼] ありますか？');
     expect(joinSpokenPronunciation(sampleChunks)).toBe('칸코쿠고노 메뉴와 [쉼] 아리마스카');
+  });
+
+  it('builds TTS speech text using speechText overrides and pause commas', () => {
+    expect(
+      joinSpeechJapanese([
+        { jp: 'ICカードで', kana: 'あいしーかーどで', koPron: '아이시-카-도데', pauseAfter: true },
+        { jp: '払います。', kana: 'はらいます。', koPron: '하라이마스', speechText: 'はらいます。' },
+      ])
+    ).toBe('ICカードで、はらいます。');
+
+    expect(
+      joinSpeechJapanese([
+        { jp: '恐れ入りますが、', kana: 'おそれいりますが、', koPron: '오소레이리마스가', pauseAfter: true },
+        { jp: '確認します。', kana: 'かくにんします。', koPron: '카쿠닌시마스' },
+      ])
+    ).toBe('恐れ入りますが、確認します。');
   });
 
   it('enables furigana only for chunks containing kanji with distinct kana reading', () => {

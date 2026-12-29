@@ -367,7 +367,7 @@ function QuizDialog({
                         speakJapanese(
                           `quiz:${currentItem.id}:normal`,
                           'quiz',
-                          currentItem.jpPlain,
+                          currentItem.jpSpeech,
                           1.0
                         )
                       }
@@ -391,7 +391,7 @@ function QuizDialog({
                         speakJapanese(
                           `quiz:${currentItem.id}:slow`,
                           'quiz',
-                          currentItem.jpPlain,
+                          currentItem.jpSpeech,
                           0.72
                         )
                       }
@@ -561,7 +561,7 @@ function QuizDialog({
                           size="icon"
                           aria-label={`${item.ko} 듣기`}
                           onClick={() =>
-                            speakJapanese(`quiz-review:${item.id}`, 'quiz', item.jpPlain, 0.92)
+                            speakJapanese(`quiz-review:${item.id}`, 'quiz', item.jpSpeech, 0.92)
                           }
                         >
                           <Volume2 className="h-4 w-4" aria-hidden="true" />

@@ -116,6 +116,9 @@ function validateChunk(ch, ctx, isLast, allowSwaps) {
   if ('gloss' in ch && !isNonEmptyString(ch.gloss)) {
     fail(`${ctx}: "gloss" must be non-empty when provided.`);
   }
+  if ('speechText' in ch && !isNonEmptyString(ch.speechText)) {
+    fail(`${ctx}: "speechText" must be non-empty when provided.`);
+  }
   if ('pauseAfter' in ch) {
     if (typeof ch.pauseAfter !== 'boolean') {
       fail(`${ctx}: "pauseAfter" must be a boolean.`);
@@ -179,6 +182,9 @@ function validateChunk(ch, ctx, isLast, allowSwaps) {
     if (!isNonEmptyString(sw.ko)) fail(`${swCtx}: "ko" must be non-empty.`);
     if ('gloss' in sw && !isNonEmptyString(sw.gloss)) {
       fail(`${swCtx}: "gloss" must be non-empty when provided.`);
+    }
+    if ('speechText' in sw && !isNonEmptyString(sw.speechText)) {
+      fail(`${swCtx}: "speechText" must be non-empty when provided.`);
     }
   }
 

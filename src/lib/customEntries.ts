@@ -1,3 +1,4 @@
+import { parseInlineFuriganaToken } from '@/lib/japaneseAssist';
 import {
   mirrorToIndexedDb,
   readFromIndexedDb,
@@ -138,10 +139,12 @@ export function buildChunksFromCustomEntry(entry: Pick<CustomEntry, 'jp' | 'koPr
       }
       continue;
     }
+    const parsed = parseInlineFuriganaToken(token);
     chunks.push({
-      jp: token,
-      kana: token,
+      jp: parsed.jp,
+      kana: parsed.kana,
       koPron: '',
+      ...(parsed.hasFurigana ? { speechText: parsed.kana } : {}),
     });
   }
 
@@ -254,7 +257,8 @@ export function parseNotebookBackup(
 
 function contentDedupeKey(entry: Pick<CustomEntry, 'ko' | 'jp'>): string {
   const koKey = entry.ko.trim().toLowerCase();
-  const jpKey = entry.jp.trim().replaceAll('[쉼]', '').replace(/\s+/g, '');
+  const jpClean = parseInlineFuriganaToken(entry.jp.trim()).jp;
+  const jpKey = jpClean.replaceAll('[쉼]', '').replace(/\s+/g, '');
   return `${koKey}::${jpKey}`;
 }
 
