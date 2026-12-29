@@ -5,6 +5,7 @@ import {
   filterByTripType,
   findMatchingSwapIndex,
   isChosungQuery,
+  searchCustomEntries,
   searchPhrases,
 } from '@/lib/search';
 
@@ -207,5 +208,36 @@ describe('search helpers', () => {
     expect(searchPhrases(hyphenFixtures, '료슈쇼오', 'all')[0]?.id).toBe('biz-receipt-please');
     expect(searchPhrases(hyphenFixtures, '료-슈-쇼', 'all')[0]?.id).toBe('biz-receipt-please');
     expect(searchPhrases(hyphenFixtures, 'ㄹㅅㅅ', 'all')[0]?.id).toBe('biz-receipt-please');
+  });
+
+  it('searches custom notebook entries by meaning, Japanese, pronunciation, note, and chosung', () => {
+    const entries = [
+      {
+        id: 'c1',
+        ko: '얼음 빼고 주세요.',
+        jp: '氷 抜きで ください。',
+        koPron: '코-리 누키데 쿠다사이',
+        note: '카페',
+        createdAt: '2026-12-29T00:00:00.000Z',
+        updatedAt: '2026-12-29T00:00:00.000Z',
+      },
+      {
+        id: 'c2',
+        ko: '영수증 부탁드립니다.',
+        jp: '領収書を お願いします。',
+        koPron: '료-슈-쇼오 오네가이시마스',
+        note: '출장',
+        createdAt: '2026-12-29T00:00:00.000Z',
+        updatedAt: '2026-12-29T00:00:00.000Z',
+      },
+    ];
+
+    expect(searchCustomEntries(entries, '')).toEqual([]);
+    expect(searchCustomEntries(entries, '얼음')[0]?.id).toBe('c1');
+    expect(searchCustomEntries(entries, '氷抜き')[0]?.id).toBe('c1');
+    expect(searchCustomEntries(entries, '코리')[0]?.id).toBe('c1');
+    expect(searchCustomEntries(entries, '카페')[0]?.id).toBe('c1');
+    expect(searchCustomEntries(entries, 'ㅇㅇ')[0]?.id).toBe('c1');
+    expect(searchCustomEntries(entries, '료슈쇼오')[0]?.id).toBe('c2');
   });
 });

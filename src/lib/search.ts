@@ -1,3 +1,4 @@
+import type { CustomEntry } from '@/lib/customEntries';
 import {
   findSwappableChunkIndex,
   joinKoreanPronunciation,
@@ -321,4 +322,60 @@ export function searchPhrases(
       return a.index - b.index;
     })
     .map((entry) => entry.phrase);
+}
+
+/**
+ * Searches user-added custom notebook entries by Korean meaning, Japanese text,
+ * pronunciation (hyphen-insensitive), note, or Korean chosung.
+ */
+export function searchCustomEntries(entries: CustomEntry[], query: string): CustomEntry[] {
+  const rawQuery = normalize(query);
+  if (!rawQuery || entries.length === 0) {
+    return [];
+  }
+
+  const compactQuery = compact(rawQuery);
+  const chosungMode = isChosungQuery(rawQuery);
+
+  return entries
+    .map((entry, index) => {
+      let score = 0;
+      const koNorm = normalize(entry.ko);
+      const koCompact = compact(entry.ko);
+      const jpNorm = normalize(entry.jp);
+      const jpCompact = compact(entry.jp);
+      const pronNorm = normalize(entry.koPron);
+      const pronCompact = compact(entry.koPron);
+      const noteNorm = normalize(entry.note);
+      const noteCompact = compact(entry.note);
+
+      if (koNorm === rawQuery) score += 120;
+      else if (koNorm.includes(rawQuery) || koCompact.includes(compactQuery)) score += 90;
+
+      if (jpNorm.includes(rawQuery) || jpCompact.includes(compactQuery)) score += 70;
+      if (pronCompact.length > 0 && (pronNorm.includes(rawQuery) || pronCompact.includes(compactQuery))) {
+        score += 65;
+      }
+      if (noteCompact.length > 0 && (noteNorm.includes(rawQuery) || noteCompact.includes(compactQuery))) {
+        score += 45;
+      }
+
+      if (chosungMode) {
+        if (compact(extractChosung(entry.ko)).includes(compactQuery)) score += 55;
+        if (pronCompact.length > 0 && compact(extractChosung(entry.koPron)).includes(compactQuery)) {
+          score += 45;
+        }
+        if (noteCompact.length > 0 && compact(extractChosung(entry.note)).includes(compactQuery)) {
+          score += 35;
+        }
+      }
+
+      return { entry, index, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.index - b.index;
+    })
+    .map((item) => item.entry);
 }

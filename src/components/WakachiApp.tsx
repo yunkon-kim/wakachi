@@ -33,7 +33,7 @@ import { CustomEntryModal } from '@/components/CustomEntryModal';
 import { OfflineModal } from '@/components/OfflineModal';
 import { PhraseCard } from '@/components/PhraseCard';
 import { QuizModal } from '@/components/QuizModal';
-import { SavedNotebookView } from '@/components/SavedNotebookView';
+import { CustomEntryCard, SavedNotebookView } from '@/components/SavedNotebookView';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
@@ -49,6 +49,7 @@ import {
   addCustomEntry,
   type CustomEntry,
   type CustomEntryInput,
+  customEntryToPhrase,
   deleteCustomEntry,
   EMPTY_CUSTOM_ENTRIES,
   mergeImportedCustomEntries,
@@ -68,7 +69,12 @@ import {
   subscribeOnlineStatus,
 } from '@/lib/offline';
 import { phraseToQuizItem, type QuizItem } from '@/lib/quiz';
-import { filterByTripType, findMatchingSwapIndex, searchPhrases } from '@/lib/search';
+import {
+  filterByTripType,
+  findMatchingSwapIndex,
+  searchCustomEntries,
+  searchPhrases,
+} from '@/lib/search';
 import {
   buildExternalBrowserUrl,
   DEFAULT_IN_APP_BROWSER_INFO,
@@ -440,6 +446,13 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     () => searchPhrases(dataset.phrases, searchQuery, tripFilter),
     [dataset.phrases, searchQuery, tripFilter]
   );
+
+  const customSearchResults = useMemo(
+    () => searchCustomEntries(customEntries, searchQuery),
+    [customEntries, searchQuery]
+  );
+
+  const totalSearchCount = customSearchResults.length + searchResults.length;
 
   const allTripSearchResults = useMemo(() => {
     if (tripFilter === 'all' || !searchQuery.trim()) {
@@ -1143,12 +1156,33 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                 <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
                   검색 결과{' '}
                   <span className="font-semibold text-neutral-950 dark:text-neutral-50">
-                    {searchResults.length}개
+                    {totalSearchCount}개
                   </span>
                 </p>
 
-                {searchResults.length > 0 ? (
+                {totalSearchCount > 0 ? (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {customSearchResults.map((entry) => (
+                      <CustomEntryCard
+                        key={entry.id}
+                        entry={entry}
+                        showSpacing={prefs.showSpacing}
+                        showPronunciation={prefs.showPronunciation}
+                        textScale={textScale}
+                        speechSupported={speechSupported}
+                        activeSpeechKey={activeSpeechKey}
+                        speechError={
+                          speechState.errorOwner === entry.id ? speechState.errorMessage : null
+                        }
+                        speechHint={
+                          speechState.hintOwner === entry.id ? speechState.hintMessage : null
+                        }
+                        inAppInfo={inAppInfo}
+                        onEdit={() => setEntryModal({ open: true, editing: entry })}
+                        onDelete={() => deleteCustomEntry(entry.id)}
+                        onShowBigText={() => handleShowBigText(customEntryToPhrase(entry), null)}
+                      />
+                    ))}
                     {searchResults.map((phrase) => {
                       const matchedSwapIndex = findMatchingSwapIndex(phrase, searchQuery);
                       return (
@@ -1226,7 +1260,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           </div>
         ) : (
           <SavedNotebookView
-            tripFilter={tripFilter}
             tripFilterControl={<TripFilterSegment value={tripFilter} onChange={setTripFilter} />}
             customEntries={customEntries}
             allBookmarkedPhrases={allBookmarkedPhrases}

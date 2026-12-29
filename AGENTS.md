@@ -6,7 +6,7 @@ Wakachi (와카치) is a lightweight static web app that helps travelers and bus
 
 - **Framework**: Next.js 16 (Static Export, `output: 'export'`), React 19, TypeScript 5.7.
 - **Styling and UI**: Tailwind CSS v4, shadcn/ui conventions (`src/components/ui/`), Lucide React.
-- **Lint and Test**: `oxlint` + `@shadcn/lint` (`.oxlintrc.json`), Vitest (`vitest.config.ts`).
+- **Lint and Test**: `oxlint` + `@shadcn/lint` (`.oxlintrc.json`), Vitest (`vitest.config.mts`).
 - **Offline (Opt-in PWA)**: Custom Service Worker (`public/sw.js`), `scripts/generate-cache-manifest.mjs`, `src/lib/offline.ts`.
 - **Hosting and CI**: GitHub Pages (`out/` static export with `.nojekyll`) via `.github/workflows/deploy.yml`.
 - **Dual License Boundary**:
