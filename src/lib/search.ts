@@ -77,7 +77,7 @@ function normalize(value: string): string {
 }
 
 function compact(value: string): string {
-  return normalize(value).replace(/\s+/g, '');
+  return normalize(value).replace(/[\s-]+/g, '');
 }
 
 function scoreSwapOption(
