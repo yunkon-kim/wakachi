@@ -55,7 +55,7 @@ export function AboutModal({
         }
       }}
     >
-      <div className="w-full max-w-md space-y-5 rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900 sm:p-6">
+      <div className="max-h-[85dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900 sm:max-h-[90vh] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-neutral-950 dark:text-neutral-50">

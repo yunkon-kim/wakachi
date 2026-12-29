@@ -19,7 +19,7 @@ import {
   getAudioLoopRate,
   getNextAudioLoopStep,
 } from '@/lib/audioLoop';
-import { speakJapanese, stopSpeech } from '@/lib/speech';
+import { readSpeechStateSnapshot, speakJapanese, stopSpeech } from '@/lib/speech';
 import { cn } from '@/lib/utils';
 
 export const AUDIO_LOOP_OWNER_ID = 'audio-loop';
@@ -145,6 +145,10 @@ export function AudioLoopBar({
           if (playTokenRef.current !== token) {
             return;
           }
+          if (readSpeechStateSnapshot().activeKey !== null) {
+            setStatus('paused');
+            return;
+          }
           playAt(next.nextIndex, next.nextSubPass);
         }, waitMs);
       },
@@ -208,6 +212,7 @@ export function AudioLoopBar({
     const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
     speedRef.current = next;
     setSpeed(next);
+    setSubPass(0);
   }
 
   function handleCycleGap() {

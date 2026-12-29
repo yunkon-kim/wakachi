@@ -524,15 +524,14 @@ function QuizDialog({
                             `quiz:${currentItem.id}:normal`,
                             'quiz',
                             currentItem.jpSpeech,
-                            1.0,
-                            { forceRestart: true }
+                            1.0
                           )
                         }
                       >
                         {activeSpeechKey === `quiz:${currentItem.id}:normal` ? (
                           <>
                             <Square className="h-4 w-4 fill-current" aria-hidden="true" />
-                            재생 중...
+                            중지
                           </>
                         ) : (
                           <>
@@ -549,15 +548,14 @@ function QuizDialog({
                             `quiz:${currentItem.id}:slow`,
                             'quiz',
                             currentItem.jpSpeech,
-                            0.72,
-                            { forceRestart: true }
+                            0.72
                           )
                         }
                       >
                         {activeSpeechKey === `quiz:${currentItem.id}:slow` ? (
                           <>
                             <Square className="h-4 w-4 fill-current" aria-hidden="true" />
-                            재생 중...
+                            중지
                           </>
                         ) : (
                           <>
@@ -791,13 +789,26 @@ function QuizDialog({
                       className="flex items-start justify-between gap-2 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950"
                     >
                       <div className="space-y-0.5">
-                        <p className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">
-                          {item.jpSpaced}
-                        </p>
-                        {item.koPron && (
-                          <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                            {item.koPron}
-                          </p>
+                        {pronunciationFirst && item.koPron ? (
+                          <>
+                            <p className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">
+                              {item.koPron}
+                            </p>
+                            <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                              {item.jpSpaced}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">
+                              {item.jpSpaced}
+                            </p>
+                            {item.koPron && (
+                              <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                                {item.koPron}
+                              </p>
+                            )}
+                          </>
                         )}
                         <p className="text-xs text-neutral-500 dark:text-neutral-400">{item.ko}</p>
                       </div>
