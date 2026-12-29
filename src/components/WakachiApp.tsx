@@ -33,6 +33,7 @@ import { AboutModal } from '@/components/AboutModal';
 import { BigTextModal } from '@/components/BigTextModal';
 import { CheatsheetModal } from '@/components/CheatsheetModal';
 import { CustomEntryModal } from '@/components/CustomEntryModal';
+import { GITHUB_REPO_URL, GitHubIcon } from '@/components/GitHubIcon';
 import { OfflineModal } from '@/components/OfflineModal';
 import { PhraseCard } from '@/components/PhraseCard';
 import { QuizModal } from '@/components/QuizModal';
@@ -1362,14 +1363,26 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             </a>
           </div>
 
-          <a
-            href={buildPhraseRequestFormUrl({ tripFilter })}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 hover:text-neutral-950 dark:hover:text-neutral-100"
-          >
-            표현 제보 <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={buildPhraseRequestFormUrl({ tripFilter })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-neutral-950 dark:hover:text-neutral-100"
+            >
+              표현 제보 <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-1 font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-50"
+            >
+              <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>GitHub</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </footer>
 
