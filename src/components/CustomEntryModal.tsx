@@ -105,7 +105,6 @@ function CustomEntryDialog({
   const [pronNotice, setPronNotice] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [listeningField, setListeningField] = useState<'ko' | 'jp' | null>(null);
-  const [koVoiceLang, setKoVoiceLang] = useState<'ko-KR' | 'en-US'>('ko-KR');
   const [savedCount, setSavedCount] = useState(0);
 
   const voiceSessionRef = useRef<{ stop: () => void } | null>(null);
@@ -124,7 +123,8 @@ function CustomEntryDialog({
     };
   }, []);
 
-  const previewChunks = jp.trim().length > 0 ? buildChunksFromCustomEntry({ jp, koPron }) : [];
+  const hasJapanese = jp.trim().length > 0;
+  const previewChunks = hasJapanese ? buildChunksFromCustomEntry({ jp, koPron }) : [];
   const isPlayingPreview = activeSpeechKey === PREVIEW_SPEECH_KEY;
 
   function stopActiveVoice() {
@@ -179,21 +179,13 @@ function CustomEntryDialog({
   }
 
   function handleAutoSpace() {
-    if (!jp.trim()) return;
+    if (!hasJapanese) return;
     setJp(autoSpaceJapanese(jp));
     setError(null);
   }
 
-  function handleAppendPause() {
-    const trimmed = jp.trimEnd();
-    if (!trimmed) return;
-    if (trimmed.endsWith('[쉼]')) return;
-    setJp(`${trimmed} [쉼] `);
-    setError(null);
-  }
-
   function handleAutoFillPronunciation() {
-    if (!jp.trim()) return;
+    if (!hasJapanese) return;
     const result = kanaToKoreanPronunciation(jp);
     setKoPron(result.text);
     setPronNotice(
@@ -280,7 +272,7 @@ function CustomEntryDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="custom-entry-ko"
                 className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
@@ -289,57 +281,30 @@ function CustomEntryDialog({
               </label>
 
               {voiceSupported && (
-                <div className="flex items-center gap-1.5">
-                  <div className="inline-flex rounded-md border border-neutral-200 bg-neutral-100 p-0.5 text-xs dark:border-neutral-800 dark:bg-neutral-950">
-                    <button
-                      type="button"
-                      onClick={() => setKoVoiceLang('ko-KR')}
-                      className={cn(
-                        'rounded px-1.5 py-0.5 font-medium transition-colors',
-                        koVoiceLang === 'ko-KR'
-                          ? 'bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-neutral-50'
-                          : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
-                      )}
-                    >
-                      한
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setKoVoiceLang('en-US')}
-                      className={cn(
-                        'rounded px-1.5 py-0.5 font-medium transition-colors',
-                        koVoiceLang === 'en-US'
-                          ? 'bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-neutral-50'
-                          : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
-                      )}
-                    >
-                      영
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleVoiceToggle('ko', koVoiceLang)}
-                    aria-pressed={listeningField === 'ko'}
-                    className={cn(
-                      'inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-                      listeningField === 'ko'
-                        ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
-                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                    )}
-                  >
-                    {listeningField === 'ko' ? (
-                      <>
-                        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                        중지
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3 w-3" aria-hidden="true" />
-                        말로 입력
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => handleVoiceToggle('ko', 'ko-KR')}
+                  aria-pressed={listeningField === 'ko'}
+                  aria-label="한국어 뜻 음성 입력"
+                  className={cn(
+                    'inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
+                    listeningField === 'ko'
+                      ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
+                      : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  )}
+                >
+                  {listeningField === 'ko' ? (
+                    <>
+                      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                      중지
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3 w-3" aria-hidden="true" />
+                      음성
+                    </>
+                  )}
+                </button>
               )}
             </div>
             <input
@@ -357,7 +322,7 @@ function CustomEntryDialog({
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="custom-entry-jp"
                 className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
@@ -365,31 +330,45 @@ function CustomEntryDialog({
                 일본어 <span className="text-red-600 dark:text-red-400">*</span>
               </label>
 
-              {voiceSupported && (
-                <button
-                  type="button"
-                  onClick={() => handleVoiceToggle('jp', 'ja-JP')}
-                  aria-pressed={listeningField === 'jp'}
-                  className={cn(
-                    'inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-                    listeningField === 'jp'
-                      ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
-                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                  )}
-                >
-                  {listeningField === 'jp' ? (
-                    <>
-                      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                      중지
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="h-3 w-3" aria-hidden="true" />
-                      말로 입력 (일본어)
-                    </>
-                  )}
-                </button>
-              )}
+              <div className="flex items-center gap-1.5">
+                {hasJapanese && (
+                  <button
+                    type="button"
+                    onClick={handleAutoSpace}
+                    className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  >
+                    <Scissors className="h-3 w-3" aria-hidden="true" />
+                    자동 띄어쓰기
+                  </button>
+                )}
+
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    onClick={() => handleVoiceToggle('jp', 'ja-JP')}
+                    aria-pressed={listeningField === 'jp'}
+                    aria-label="일본어 음성 입력"
+                    className={cn(
+                      'inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
+                      listeningField === 'jp'
+                        ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
+                        : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    {listeningField === 'jp' ? (
+                      <>
+                        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                        중지
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-3 w-3" aria-hidden="true" />
+                        음성
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
             <input
               id="custom-entry-jp"
@@ -402,28 +381,6 @@ function CustomEntryDialog({
               placeholder="예: お水を もう一杯 ください。"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-200 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus:border-neutral-300 dark:focus:ring-neutral-800"
             />
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!jp.trim()}
-                onClick={handleAutoSpace}
-                className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
-              >
-                <Scissors className="h-3 w-3" aria-hidden="true" />
-                자동 띄어쓰기
-              </button>
-              <button
-                type="button"
-                disabled={!jp.trim()}
-                onClick={handleAppendPause}
-                className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-950"
-              >
-                [쉼] 넣기
-              </button>
-            </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              스페이스로 띄어 입력하거나 붙여 넣은 뒤 자동 띄어쓰기를 눌러 보세요.
-            </p>
           </div>
 
           {voiceNotice && (
@@ -433,22 +390,23 @@ function CustomEntryDialog({
           )}
 
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="custom-entry-pron"
                 className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
               >
                 한국어 발음 <span className="text-xs font-normal text-neutral-500">(선택)</span>
               </label>
-              <button
-                type="button"
-                disabled={!jp.trim()}
-                onClick={handleAutoFillPronunciation}
-                className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
-              >
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                발음 자동 채우기
-              </button>
+              {hasJapanese && (
+                <button
+                  type="button"
+                  onClick={handleAutoFillPronunciation}
+                  className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  발음 자동 채우기
+                </button>
+              )}
             </div>
             <input
               id="custom-entry-pron"
@@ -458,15 +416,11 @@ function CustomEntryDialog({
                 setKoPron(event.target.value);
                 if (pronNotice) setPronNotice(null);
               }}
-              placeholder="예: 오미즈오 모-잇파이 쿠다사이"
+              placeholder="예: 오미즈오 모- 잇파이 쿠다사이 (장음 -)"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-200 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500 dark:focus:border-neutral-300 dark:focus:ring-neutral-800"
             />
-            {pronNotice ? (
+            {pronNotice && (
               <p className="text-xs text-amber-700 dark:text-amber-400">{pronNotice}</p>
-            ) : (
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                장음은 하이픈(-)으로 표기할 수 있으며, 단어 수가 맞으면 각 상자 아래에 짝지어 표시됩니다.
-              </p>
             )}
           </div>
 
@@ -552,9 +506,7 @@ function CustomEntryDialog({
               />
               {previewChunks.length >= 2 && (
                 <div className="space-y-1.5 border-t border-neutral-200/80 pt-2 dark:border-neutral-800">
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    쉼 위치 선택 (탭하면 해당 단어 뒤에 쉼 표시)
-                  </p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">쉼 위치</p>
                   <div className="flex flex-wrap gap-1.5">
                     {previewChunks.slice(0, -1).map((chunk, idx) => {
                       const active = Boolean(chunk.pauseAfter);
@@ -587,16 +539,22 @@ function CustomEntryDialog({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
-            <Button type="button" variant="ghost" onClick={handleClose}>
-              취소
-            </Button>
-            {!editingEntry && (
-              <Button type="button" variant="outline" onClick={() => saveCurrentEntry(true)}>
-                저장 후 계속 추가
-              </Button>
+          <div className="flex items-center justify-end gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+            {editingEntry ? (
+              <>
+                <Button type="button" variant="ghost" onClick={handleClose}>
+                  취소
+                </Button>
+                <Button type="submit">수정 저장</Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="outline" onClick={() => saveCurrentEntry(true)}>
+                  계속 추가
+                </Button>
+                <Button type="submit">추가하기</Button>
+              </>
             )}
-            <Button type="submit">{editingEntry ? '수정 저장' : '추가하기'}</Button>
           </div>
         </form>
       </div>
