@@ -1,0 +1,82 @@
+[
+  {
+    "id": "basics",
+    "order": 1,
+    "labelKo": "기본 인사/만능",
+    "labelJp": "基本あいさつ",
+    "description": "어디서나 통하는 기본 인사, 감사, 사과, 확인 표현",
+    "icon": "sparkles"
+  },
+  {
+    "id": "listening",
+    "order": 2,
+    "labelKo": "현지인 질문 (듣기)",
+    "labelJp": "店員の質問",
+    "description": "편의점, 식당, 호텔 직원이 자주 묻는 말과 짧은 대답 팁",
+    "icon": "ear"
+  },
+  {
+    "id": "restaurant",
+    "order": 3,
+    "labelKo": "식당/카페",
+    "labelJp": "食事 / カフェ",
+    "description": "입장, 주문, 메뉴 문의, 계산까지 식사 상황에서 자주 쓰는 표현",
+    "icon": "utensils"
+  },
+  {
+    "id": "shopping",
+    "order": 4,
+    "labelKo": "쇼핑/결제",
+    "labelJp": "買い物",
+    "description": "가격 문의, 카드 결제, 면세 확인, 봉투와 포장 표현",
+    "icon": "shopping-bag"
+  },
+  {
+    "id": "transport",
+    "order": 5,
+    "labelKo": "교통/길 찾기",
+    "labelJp": "交通 / 移動",
+    "description": "전철 노선 확인, 환승, 출구 찾기, 택시, 교통카드 충전 표현",
+    "icon": "train"
+  },
+  {
+    "id": "hotel",
+    "order": 6,
+    "labelKo": "호텔/숙소",
+    "labelJp": "ホテル / 宿泊",
+    "description": "체크인, 짐 보관 등 숙소에서 바로 쓰는 표현",
+    "icon": "bed"
+  },
+  {
+    "id": "airport",
+    "order": 7,
+    "labelKo": "공항/입국",
+    "labelJp": "空港 / 入国",
+    "description": "입국 심사, 체류 목적 답변 등 공항 필수 표현",
+    "icon": "plane"
+  },
+  {
+    "id": "business",
+    "order": 8,
+    "labelKo": "비즈니스/출장",
+    "labelJp": "ビジネス / 出張",
+    "description": "명함 교환, 미팅 인사, 출장 경비 영수증(領収書), 정중한 업무 확인 표현",
+    "icon": "briefcase"
+  },
+  {
+    "id": "business-life",
+    "order": 9,
+    "labelKo": "출장 실무/회식",
+    "labelJp": "出張 / 会食",
+    "description": "영수증 수신인 안내, 회의실 장비, 자료 공유, 거래처 회식 표현",
+    "icon": "building-2"
+  },
+  {
+    "id": "emergency",
+    "order": 10,
+    "labelKo": "긴급/트러블",
+    "labelJp": "緊急",
+    "description": "분실 신고, 도움 요청, 약국 등 위급 상황에 쓰는 표현",
+    "icon": "alert-circle"
+  }
+]

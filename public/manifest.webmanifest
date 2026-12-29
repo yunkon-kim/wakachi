@@ -1,0 +1,30 @@
+{
+  "name": "Wakachi - 띄어쓰기로 읽는 여행 일본어",
+  "short_name": "Wakachi",
+  "description": "일본어 문장을 의미 단위(分かち書き)로 띄어 표기해 여행과 출장 학습 및 현지 검색을 돕는 정적 웹 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#171717",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

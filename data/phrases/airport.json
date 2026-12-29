@@ -1,0 +1,141 @@
+{
+  "$schema": "../schema.json",
+  "category": "airport",
+  "phrases": [
+    {
+      "id": "airport-sightseeing",
+      "situation": "입국 심사",
+      "ko": "관광 목적으로 왔습니다.",
+      "chunks": [
+        { "jp": "観光の", "kana": "かんこうの", "koPron": "칸코노", "gloss": "관광" },
+        { "jp": "目的で", "kana": "もくてきで", "koPron": "모쿠테키데", "gloss": "목적으로", "pauseAfter": true },
+        { "jp": "来ました。", "kana": "きました。", "koPron": "키마시타", "gloss": "왔습니다" }
+      ],
+      "tip": "입국 심사관이 체류 목적을 물을 때 쓰는 대표 표현입니다. 짧게 観光です(칸코데스)라고 답해도 자연스럽습니다.",
+      "keywords": ["공항", "입국", "심사", "관광", "여행", "목적", "観光"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-business-trip",
+      "situation": "입국 심사",
+      "ko": "출장 목적으로 왔습니다.",
+      "chunks": [
+        { "jp": "出張の", "kana": "しゅっちょうの", "koPron": "슛초노", "gloss": "출장" },
+        { "jp": "目的で", "kana": "もくてきで", "koPron": "모쿠테키데", "gloss": "목적으로", "pauseAfter": true },
+        { "jp": "来ました。", "kana": "きました。", "koPron": "키마시타", "gloss": "왔습니다" }
+      ],
+      "tip": "입국 심사에서 방문 목적을 물으면 짧게 出張です(슛초데스, 출장입니다)라고 답해도 됩니다. 방문 회사명이나 숙소 주소를 함께 준비해 두세요.",
+      "keywords": ["공항", "입국", "심사", "출장", "비즈니스", "업무", "出張"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-stay-days",
+      "situation": "입국 심사",
+      "ko": "3박 4일 머무를 예정입니다.",
+      "chunks": [
+        { "jp": "3泊4日", "kana": "さんぱくよっか", "koPron": "산파쿠 욧카", "gloss": "3박 4일", "pauseAfter": true },
+        { "jp": "滞在する", "kana": "たいざいする", "koPron": "타이자이스루", "gloss": "체류할" },
+        { "jp": "予定です。", "kana": "よていです。", "koPron": "요테이데스", "gloss": "예정입니다" }
+      ],
+      "tip": "2박 3일은 2泊3日(니하쿠 밋카), 일주일은 1週間(잇슈칸)으로 바꿔 말하면 됩니다.",
+      "keywords": ["입국", "심사", "체류", "기간", "일정", "공항", "滞在"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-stay-hotel",
+      "situation": "입국 심사",
+      "ko": "이 호텔에 묵습니다.",
+      "chunks": [
+        { "jp": "この", "kana": "この", "koPron": "코노", "gloss": "이" },
+        { "jp": "ホテルに", "kana": "ほてるに", "koPron": "호테루니", "gloss": "호텔에", "pauseAfter": true },
+        { "jp": "泊まります。", "kana": "とまります。", "koPron": "토마리마스", "gloss": "묵습니다" }
+      ],
+      "tip": "Visit Japan Web 화면이나 예약 확인서를 함께 보여 주면 빠르고 정확합니다.",
+      "keywords": ["입국", "숙소", "호텔", "주소", "체류", "공항", "泊まり"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-where-gate",
+      "situation": "출국/탑승",
+      "ko": "탑승구는 어디인가요?",
+      "chunks": [
+        { "jp": "搭乗口は", "kana": "とうじょうぐちは", "koPron": "토조구치와", "gloss": "탑승구는" },
+        { "jp": "どこですか？", "kana": "どこですか？", "koPron": "도코데스카", "gloss": "어디인가요?" }
+      ],
+      "tip": "탑승권의 GATE 번호는 출발 직전에 바뀔 수 있으니 전광판을 한 번 더 확인하세요.",
+      "keywords": ["공항", "탑승구", "게이트", "출국", "비행기", "搭乗口"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-baggage-claim",
+      "situation": "도착/수하물",
+      "ko": "수하물 찾는 곳은 어디인가요?",
+      "chunks": [
+        { "jp": "手荷物受取所は", "kana": "てにもつうけとりじょは", "koPron": "테니모츠 우케토리조와", "gloss": "수하물 찾는 곳은", "pauseAfter": true },
+        { "jp": "どこですか？", "kana": "どこですか？", "koPron": "도코데스카", "gloss": "어디인가요?" }
+      ],
+      "tip": "공항 내 Baggage Claim 표지판을 따라가면 항공편 번호별 벨트를 확인할 수 있습니다.",
+      "keywords": ["공항", "수하물", "캐리어", "짐", "찾는곳", "手荷物"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-limousine-bus",
+      "situation": "공항 이동",
+      "ko": "시내로 가는 리무진 버스는 어디서 타나요?",
+      "chunks": [
+        { "jp": "市内行きの", "kana": "しないゆきの", "koPron": "시나이유키노", "gloss": "시내행" },
+        { "jp": "リムジンバスは", "kana": "りむじんばすは", "koPron": "리무진바스와", "gloss": "리무진 버스는", "pauseAfter": true },
+        { "jp": "どこで", "kana": "どこで", "koPron": "도코데", "gloss": "어디서" },
+        { "jp": "乗れますか？", "kana": "のれますか？", "koPron": "노레마스카", "gloss": "탈 수 있나요?" }
+      ],
+      "tip": "도착 로비에 있는 버스 티켓 카운터에서 목적지 정류장과 출발 시각을 확인하고 발권할 수 있습니다.",
+      "keywords": ["공항", "리무진", "버스", "시내", "이동", "정류장", "リムジンバス"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "airport-tax-refund-counter",
+      "situation": "출국/면세",
+      "ko": "면세 카운터는 어디에 있나요?",
+      "chunks": [
+        { "jp": "免税カウンターは", "kana": "めんぜいかうんたーは", "koPron": "멘제이카운타와", "gloss": "면세 카운터는", "pauseAfter": true },
+        { "jp": "どこに", "kana": "どこに", "koPron": "도코니", "gloss": "어디에" },
+        { "jp": "ありますか？", "kana": "ありますか？", "koPron": "아리마스카", "gloss": "있나요?" }
+      ],
+      "tip": "시내에서 면세로 산 물품을 위탁 수하물로 부치기 전 세관 확인이 필요할 수 있으니 여유 있게 도착하세요.",
+      "keywords": ["공항", "면세", "카운터", "세관", "출국", "환급", "免税"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

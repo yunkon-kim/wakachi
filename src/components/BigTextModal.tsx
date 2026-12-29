@@ -1,0 +1,214 @@
+'use client';
+
+import { Square, Volume2, X } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ChunkDisplay } from '@/components/ChunkDisplay';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  INITIAL_SPEECH_STATE,
+  isSpeechSupported,
+  readSpeechStateSnapshot,
+  speakJapanese,
+  subscribeSpeech,
+} from '@/lib/speech';
+import { cn } from '@/lib/utils';
+import { joinKoreanPronunciation, joinPlainJapanese } from '@/lib/wakachi';
+import { requestScreenWakeLock, type WakeLockSentinelLike } from '@/lib/wakeLock';
+import type { PhraseWithCategory } from '@/types/phrase';
+
+export interface BigTextModalProps {
+  phrase: PhraseWithCategory | null;
+  onClose: () => void;
+}
+
+export function BigTextModal({ phrase, onClose }: BigTextModalProps) {
+  useEffect(() => {
+    if (!phrase) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [phrase, onClose]);
+
+  useEffect(() => {
+    if (!phrase) return;
+
+    let active = true;
+    let sentinel: WakeLockSentinelLike | null = null;
+
+    async function acquire() {
+      const next = await requestScreenWakeLock();
+      if (!active) {
+        if (next) {
+          await next.release().catch(() => {});
+        }
+        return;
+      }
+      sentinel = next;
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        void acquire();
+      }
+    }
+
+    void acquire();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+      }
+    };
+  }, [phrase]);
+
+  if (!phrase) {
+    return null;
+  }
+
+  return <BigTextDialog key={phrase.id} phrase={phrase} onClose={onClose} />;
+}
+
+interface BigTextDialogProps {
+  phrase: PhraseWithCategory;
+  onClose: () => void;
+}
+
+function BigTextDialog({ phrase, onClose }: BigTextDialogProps) {
+  const [showSpacing, setShowSpacing] = useState(false);
+  const [showPause, setShowPause] = useState(false);
+  const [showFurigana, setShowFurigana] = useState(false);
+  const speechSupported = useSyncExternalStore(subscribeSpeech, isSpeechSupported, () => false);
+  const speechState = useSyncExternalStore(
+    subscribeSpeech,
+    readSpeechStateSnapshot,
+    () => INITIAL_SPEECH_STATE
+  );
+
+  const speechKey = `${phrase.id}:modal`;
+  const isSpeaking = speechState.activeKey === speechKey;
+  const speechError = speechState.errorOwner === phrase.id ? speechState.errorMessage : null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={phrase.ko}
+      data-safe-area="fullscreen"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-white p-5 text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50 sm:p-8"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{phrase.situation}</Badge>
+          {phrase.politeness === 'formal' && <Badge variant="business">비즈니스 격식</Badge>}
+        </div>
+
+        <Button variant="secondary" size="sm" onClick={onClose} aria-label="닫기">
+          <X className="h-4 w-4" aria-hidden="true" />
+          닫기
+        </Button>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-8 text-center">
+        <ChunkDisplay
+          chunks={phrase.chunks}
+          showSpacing={showSpacing}
+          showPause={showPause}
+          showFurigana={showFurigana}
+          showPronunciation={false}
+          showGloss={false}
+          large
+        />
+      </div>
+
+      <div className="mx-auto w-full max-w-4xl space-y-4 border-t border-neutral-200 pt-5 dark:border-neutral-800">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSpacing((prev) => !prev)}
+            className={cn(
+              'min-h-10 touch-manipulation rounded-full px-4 py-2 text-sm font-medium transition-colors',
+              showSpacing
+                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+            )}
+          >
+            의미 띄어쓰기
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPause((prev) => !prev)}
+            className={cn(
+              'min-h-10 touch-manipulation rounded-full px-4 py-2 text-sm font-medium transition-colors',
+              showPause
+                ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-neutral-950'
+                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+            )}
+          >
+            말하기 쉼
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowFurigana((prev) => !prev)}
+            className={cn(
+              'min-h-10 touch-manipulation rounded-full px-4 py-2 text-sm font-medium transition-colors',
+              showFurigana
+                ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+            )}
+          >
+            한자 읽기
+          </button>
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={() => speakJapanese(speechKey, phrase.id, joinPlainJapanese(phrase.chunks), 0.92)}
+              className={cn(
+                'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
+                isSpeaking
+                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
+                  : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+              )}
+            >
+              {isSpeaking ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  중지
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  음성 듣기
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {speechError && (
+          <p className="mx-auto max-w-xl rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+            {speechError}
+          </p>
+        )}
+
+        <div className="space-y-1 text-center">
+          <p className="text-base font-semibold text-neutral-950 dark:text-neutral-50 sm:text-lg">
+            {phrase.ko}
+          </p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300 sm:text-base">
+            {joinKoreanPronunciation(phrase.chunks)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
