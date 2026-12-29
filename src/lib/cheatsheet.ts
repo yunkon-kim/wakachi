@@ -115,9 +115,32 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
   },
   {
     id: 'days',
-    label: '요일/기간',
-    tip: '비즈니스 일정 조율에서는 보통 요일 앞 한 글자(月/火/水/木/金)와 午前(고젠, 오전), 午後(고고, 오후)를 조합해 말합니다.',
+    label: '날짜/요일',
+    tip: '1일~10일과 14일(주-욧카), 20일(하츠카), 24일(니주-욧카)만 고유 읽기를 쓰고, 나머지 날짜는 "숫자 + 日(니치)"로 읽습니다. 비즈니스 일정에서는 요일 앞 글자(月/火/水/木/金)와 午前(고젠, 오전), 午後(고고, 오후)를 자주 조합합니다.',
     sections: [
+      {
+        title: '날짜 (1일~10일, 고유 읽기)',
+        items: [
+          { id: 'date-1', ko: '1일', jp: '1日', kana: 'ついたち', koPron: '츠이타치', note: '불규칙' },
+          { id: 'date-2', ko: '2일', jp: '2日', kana: 'ふつか', koPron: '후츠카' },
+          { id: 'date-3', ko: '3일', jp: '3日', kana: 'みっか', koPron: '밋카' },
+          { id: 'date-4', ko: '4일', jp: '4日', kana: 'よっか', koPron: '욧카' },
+          { id: 'date-5', ko: '5일', jp: '5日', kana: 'いつか', koPron: '이츠카' },
+          { id: 'date-6', ko: '6일', jp: '6日', kana: 'むいか', koPron: '무이카' },
+          { id: 'date-7', ko: '7일', jp: '7日', kana: 'なのか', koPron: '나노카' },
+          { id: 'date-8', ko: '8일', jp: '8日', kana: 'ようか', koPron: '요-카' },
+          { id: 'date-9', ko: '9일', jp: '9日', kana: 'ここのか', koPron: '코코노카' },
+          { id: 'date-10', ko: '10일', jp: '10日', kana: 'とおか', koPron: '토-카' },
+        ],
+      },
+      {
+        title: '11일 이후 주의할 날짜',
+        items: [
+          { id: 'date-14', ko: '14일', jp: '14日', kana: 'じゅうよっか', koPron: '주-욧카', note: '불규칙' },
+          { id: 'date-20', ko: '20일', jp: '20日', kana: 'はつか', koPron: '하츠카', note: '불규칙' },
+          { id: 'date-24', ko: '24일', jp: '24日', kana: 'にじゅうよっか', koPron: '니주-욧카', note: '불규칙' },
+        ],
+      },
       {
         title: '요일',
         items: [

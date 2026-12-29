@@ -66,7 +66,7 @@ export function CheatsheetModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="숫자, 가격, 시간, 요일 치트시트"
+      aria-label="숫자, 가격, 시간, 날짜, 요일 치트시트"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       onClick={handleClose}
     >
@@ -147,7 +147,7 @@ export function CheatsheetModal({
                       type="button"
                       onClick={() => {
                         if (speechSupported) {
-                          speakJapanese(speechKey, 'cheatsheet', item.jp, 0.92);
+                          speakJapanese(speechKey, 'cheatsheet', item.kana, 0.92);
                         }
                       }}
                       className={cn(
