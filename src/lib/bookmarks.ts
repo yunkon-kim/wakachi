@@ -43,6 +43,30 @@ export function toggleBookmarkId(ids: string[], phraseId: string): string[] {
 }
 
 /**
+ * Merges incoming bookmark IDs into existing IDs without duplicating or removing existing entries.
+ */
+export function mergeBookmarkIds(
+  existing: string[],
+  incoming: string[]
+): { merged: string[]; addedCount: number } {
+  const seen = new Set(existing);
+  const merged = [...existing];
+  let addedCount = 0;
+
+  for (const rawId of incoming) {
+    const id = rawId.trim();
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    merged.push(id);
+    addedCount += 1;
+  }
+
+  return { merged, addedCount };
+}
+
+/**
  * Returns bookmarked phrases in bookmark order, ignoring stale or unknown IDs.
  */
 export function selectBookmarkedPhrases(
@@ -121,4 +145,12 @@ export function toggleBookmark(phraseId: string): void {
 
 export function clearBookmarks(): void {
   writeBookmarks([]);
+}
+
+export function mergeBookmarks(incomingIds: string[]): number {
+  const { merged, addedCount } = mergeBookmarkIds(readBookmarksSnapshot(), incomingIds);
+  if (addedCount > 0) {
+    writeBookmarks(merged);
+  }
+  return addedCount;
 }

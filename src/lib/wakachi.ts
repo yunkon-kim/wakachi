@@ -17,10 +17,13 @@ export function joinSpacedJapanese(chunks: Chunk[]): string {
 }
 
 /**
- * Joins chunk Korean pronunciations with spaces.
+ * Joins chunk Korean pronunciations with spaces, omitting empty entries.
  */
 export function joinKoreanPronunciation(chunks: Chunk[]): string {
-  return chunks.map((chunk) => chunk.koPron).join(' ');
+  return chunks
+    .map((chunk) => chunk.koPron)
+    .filter((pron) => pron.length > 0)
+    .join(' ');
 }
 
 /**

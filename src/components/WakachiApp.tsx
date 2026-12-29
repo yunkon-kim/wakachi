@@ -12,6 +12,7 @@ import {
   Copy,
   ExternalLink,
   Globe,
+  GraduationCap,
   HardDrive,
   Info,
   MessageSquarePlus,
@@ -23,24 +24,39 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
-  Trash2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AboutModal } from '@/components/AboutModal';
 import { BigTextModal } from '@/components/BigTextModal';
+import { CustomEntryModal } from '@/components/CustomEntryModal';
 import { OfflineModal } from '@/components/OfflineModal';
 import { PhraseCard } from '@/components/PhraseCard';
+import { QuizModal } from '@/components/QuizModal';
+import { SavedNotebookView } from '@/components/SavedNotebookView';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
   clearBookmarks,
   EMPTY_BOOKMARKS,
+  mergeBookmarks,
   readBookmarksSnapshot,
   selectBookmarkedPhrases,
   subscribeBookmarks,
   toggleBookmark,
 } from '@/lib/bookmarks';
+import {
+  addCustomEntry,
+  type CustomEntry,
+  type CustomEntryInput,
+  deleteCustomEntry,
+  EMPTY_CUSTOM_ENTRIES,
+  mergeImportedCustomEntries,
+  parseNotebookBackup,
+  readCustomEntriesSnapshot,
+  subscribeCustomEntries,
+  updateCustomEntry,
+} from '@/lib/customEntries';
 import { buildPhraseRequestIssueUrl } from '@/lib/githubIssue';
 import {
   fetchCacheManifest,
@@ -51,6 +67,7 @@ import {
   subscribeOfflineMeta,
   subscribeOnlineStatus,
 } from '@/lib/offline';
+import { phraseToQuizItem, type QuizItem } from '@/lib/quiz';
 import { filterByTripType, findMatchingSwapIndex, searchPhrases } from '@/lib/search';
 import {
   buildExternalBrowserUrl,
@@ -237,6 +254,11 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     readBookmarksSnapshot,
     () => EMPTY_BOOKMARKS
   );
+  const customEntries = useSyncExternalStore(
+    subscribeCustomEntries,
+    readCustomEntriesSnapshot,
+    () => EMPTY_CUSTOM_ENTRIES
+  );
   const [mode, setMode] = useState<AppMode>('study');
   const [selectedCategory, setSelectedCategory] = useState<'all' | CategoryId>('all');
   const [openPanel, setOpenPanel] = useState<'none' | 'categories' | 'options'>('none');
@@ -246,9 +268,17 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     phrase: PhraseWithCategory;
     swapIndex: number | null;
   } | null>(null);
+  const [entryModal, setEntryModal] = useState<{
+    open: boolean;
+    editing: CustomEntry | null;
+  }>({ open: false, editing: null });
+  const [quizConfig, setQuizConfig] = useState<{
+    open: boolean;
+    title: string;
+    items: QuizItem[];
+  }>({ open: false, title: '', items: [] });
   const [offlineModalOpen, setOfflineModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
-  const [confirmClearSaved, setConfirmClearSaved] = useState(false);
   const [remoteVersion, setRemoteVersion] = useState<string | null>(null);
   const [dismissedInAppBanner, setDismissedInAppBanner] = useState(false);
   const [copiedPageUrl, setCopiedPageUrl] = useState(false);
@@ -270,7 +300,12 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   );
   const offlineState = resolveOfflineState(offlineSupported, savedMeta, remoteVersion);
 
-  const anyModalOpen = Boolean(activeBigText) || offlineModalOpen || aboutModalOpen;
+  const anyModalOpen =
+    Boolean(activeBigText) ||
+    offlineModalOpen ||
+    aboutModalOpen ||
+    entryModal.open ||
+    quizConfig.open;
   useBodyScrollLock(anyModalOpen);
 
   useEffect(() => {
@@ -430,6 +465,47 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     category: activeCategory !== 'all' ? categoryLabelMap.get(activeCategory) : undefined,
   });
 
+  const fallbackQuizPool = useMemo(
+    () =>
+      dataset.phrases.map((phrase) =>
+        phraseToQuizItem(phrase, categoryLabelMap.get(phrase.category) ?? phrase.category)
+      ),
+    [dataset.phrases, categoryLabelMap]
+  );
+
+  const savedBadgeCount = customEntries.length + scopedBookmarkedPhrases.length;
+  const hasAnySavedItem = customEntries.length + allBookmarkedPhrases.length > 0;
+
+  function handleSaveCustomEntry(input: CustomEntryInput, editingId: string | null) {
+    if (editingId) {
+      updateCustomEntry(editingId, input);
+      return;
+    }
+    addCustomEntry(input);
+  }
+
+  function handleImportBackupText(raw: string): { ok: boolean; message: string } {
+    const parsed = parseNotebookBackup(raw);
+    if (!parsed.ok) {
+      return { ok: false, message: parsed.error };
+    }
+    const addedEntries = mergeImportedCustomEntries(parsed.data.entries);
+    const addedBookmarks = mergeBookmarks(parsed.data.bookmarks);
+    if (addedEntries === 0 && addedBookmarks === 0) {
+      return { ok: true, message: '이미 모두 저장되어 있는 항목입니다.' };
+    }
+    return {
+      ok: true,
+      message: `복원 완료: 직접 추가 ${addedEntries}개, 북마크 ${addedBookmarks}개가 병합되었습니다.`,
+    };
+  }
+
+  function handleStartQuiz(title: string, items: QuizItem[]) {
+    if (items.length === 0) return;
+    setOpenPanel('none');
+    setQuizConfig({ open: true, title, items });
+  }
+
   function togglePref(key: keyof DisplayPreferences) {
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
   }
@@ -437,9 +513,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   function handleSelectMode(nextMode: AppMode) {
     setMode(nextMode);
     setOpenPanel('none');
-    if (nextMode === 'saved') {
-      setConfirmClearSaved(false);
-    }
   }
 
   function handleToggleTheme() {
@@ -603,9 +676,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             >
               <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>내 표현</span>
-              {allBookmarkedPhrases.length > 0 && (
+              {hasAnySavedItem && (
                 <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-xs leading-none text-neutral-700 dark:bg-neutral-700 dark:text-neutral-100">
-                  {scopedBookmarkedPhrases.length}
+                  {savedBadgeCount}
                 </span>
               )}
             </button>
@@ -803,6 +876,28 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>단어 바꾸기 ({swappableCount})</span>
                   </button>
+                  {studyPhrases.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleStartQuiz(
+                          activeCategory === 'all'
+                            ? '현재 학습 표현'
+                            : categoryLabelMap.get(activeCategory) ?? activeCategory,
+                          studyPhrases.map((phrase) =>
+                            phraseToQuizItem(
+                              phrase,
+                              categoryLabelMap.get(phrase.category) ?? phrase.category
+                            )
+                          )
+                        )
+                      }
+                      className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 sm:text-sm"
+                    >
+                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>시험 보기</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-expanded={openPanel === 'options'}
@@ -1130,135 +1225,38 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <TripFilterSegment value={tripFilter} onChange={setTripFilter} />
-                {allBookmarkedPhrases.length > 0 && (
-                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                    <strong className="font-semibold text-neutral-950 dark:text-neutral-50">
-                      {scopedBookmarkedPhrases.length}개
-                    </strong>
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {allBookmarkedPhrases.length > 0 &&
-                  (confirmClearSaved ? (
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="text-neutral-600 dark:text-neutral-400">모두 비울까요?</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                        onClick={() => {
-                          clearBookmarks();
-                          setConfirmClearSaved(false);
-                        }}
-                      >
-                        확인
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setConfirmClearSaved(false)}
-                      >
-                        취소
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmClearSaved(true)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      전체 비우기
-                    </Button>
-                  ))}
-
-                <button
-                  type="button"
-                  aria-expanded={openPanel === 'options'}
-                  onClick={() => setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))}
-                  className={cn(
-                    'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
-                    openPanel === 'options'
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-950'
-                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                  )}
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>보기 설정</span>
-                  {openPanel === 'options' ? (
-                    <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {displayOptionsPanel}
-
-            {scopedBookmarkedPhrases.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {scopedBookmarkedPhrases.map((phrase) => (
-                  <PhraseCard
-                    key={phrase.id}
-                    phrase={phrase}
-                    categoryLabel={categoryLabelMap.get(phrase.category) ?? phrase.category}
-                    showSpacing={prefs.showSpacing}
-                    showPause={prefs.showPause}
-                    showFurigana={prefs.showFurigana}
-                    showPronunciation={prefs.showPronunciation}
-                    showGloss={prefs.showGloss}
-                    isBookmarked={bookmarkSet.has(phrase.id)}
-                    textScale={textScale}
-                    speechSupported={speechSupported}
-                    activeSpeechKey={activeSpeechKey}
-                    speechError={
-                      speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                    }
-                    speechHint={
-                      speechState.hintOwner === phrase.id ? speechState.hintMessage : null
-                    }
-                    inAppInfo={inAppInfo}
-                    onToggleBookmark={toggleBookmark}
-                    onShowBigText={handleShowBigText}
-                  />
-                ))}
-              </div>
-            ) : allBookmarkedPhrases.length > 0 ? (
-              <div className="space-y-3 rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center dark:border-neutral-700 dark:bg-neutral-900">
-                <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                  현재 여행 유형에는 북마크한 표현이 없습니다.
-                </p>
-                <Button variant="outline" size="sm" onClick={() => setTripFilter('all')}>
-                  전체 여행 모드에서 내 표현 {allBookmarkedPhrases.length}개 보기
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3 rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center dark:border-neutral-700 dark:bg-neutral-900">
-                <Bookmark
-                  className="mx-auto h-6 w-6 text-neutral-400 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">
-                    아직 모아 둔 표현이 없습니다.
-                  </p>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    자주 쓸 표현의 북마크 버튼을 눌러 나만의 여행과 출장 표현집을 모아 두세요.
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => setMode('study')}>
-                  학습 모드에서 표현 둘러보기
-                </Button>
-              </div>
-            )}
-          </div>
+          <SavedNotebookView
+            tripFilter={tripFilter}
+            tripFilterControl={<TripFilterSegment value={tripFilter} onChange={setTripFilter} />}
+            customEntries={customEntries}
+            allBookmarkedPhrases={allBookmarkedPhrases}
+            scopedBookmarkedPhrases={scopedBookmarkedPhrases}
+            bookmarkIds={bookmarkIds}
+            categoryLabelMap={categoryLabelMap}
+            showSpacing={prefs.showSpacing}
+            showPause={prefs.showPause}
+            showFurigana={prefs.showFurigana}
+            showPronunciation={prefs.showPronunciation}
+            showGloss={prefs.showGloss}
+            textScale={textScale}
+            speechSupported={speechSupported}
+            activeSpeechKey={activeSpeechKey}
+            speechState={speechState}
+            inAppInfo={inAppInfo}
+            optionsOpen={openPanel === 'options'}
+            onToggleOptions={() => setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))}
+            displayOptionsPanel={displayOptionsPanel}
+            onToggleBookmark={toggleBookmark}
+            onClearBookmarks={clearBookmarks}
+            onShowBigText={handleShowBigText}
+            onStartQuiz={handleStartQuiz}
+            onOpenAddEntry={() => setEntryModal({ open: true, editing: null })}
+            onEditEntry={(entry) => setEntryModal({ open: true, editing: entry })}
+            onDeleteEntry={deleteCustomEntry}
+            onImportBackupText={handleImportBackupText}
+            onResetTripFilter={() => setTripFilter('all')}
+            onGoToStudy={() => handleSelectMode('study')}
+          />
         )}
       </main>
 
@@ -1309,6 +1307,29 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         initialSwapIndex={activeBigText?.swapIndex ?? null}
         inAppInfo={inAppInfo}
         onClose={() => setActiveBigText(null)}
+      />
+
+      <CustomEntryModal
+        open={entryModal.open}
+        editingEntry={entryModal.editing}
+        onClose={() => setEntryModal({ open: false, editing: null })}
+        onSave={handleSaveCustomEntry}
+      />
+
+      <QuizModal
+        open={quizConfig.open}
+        title={quizConfig.title}
+        items={quizConfig.items}
+        fallbackPool={fallbackQuizPool}
+        showSpacing={prefs.showSpacing}
+        showFurigana={prefs.showFurigana}
+        showPronunciation={prefs.showPronunciation}
+        textScale={textScale}
+        speechSupported={speechSupported}
+        activeSpeechKey={activeSpeechKey}
+        speechError={speechState.errorOwner === 'quiz' ? speechState.errorMessage : null}
+        speechHint={speechState.hintOwner === 'quiz' ? speechState.hintMessage : null}
+        onClose={() => setQuizConfig((prev) => ({ ...prev, open: false }))}
       />
 
       <OfflineModal
@@ -1377,9 +1398,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           >
             <span className="relative inline-flex items-center">
               <Bookmark className="h-5 w-5" aria-hidden="true" />
-              {allBookmarkedPhrases.length > 0 && (
+              {hasAnySavedItem && (
                 <span className="ml-1 rounded-full bg-neutral-900 px-1.5 py-0.5 text-xs leading-none text-white dark:bg-neutral-100 dark:text-neutral-950">
-                  {scopedBookmarkedPhrases.length}
+                  {savedBadgeCount}
                 </span>
               )}
             </span>
@@ -1388,7 +1409,12 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         </div>
       </nav>
 
-      {showBackToTop && !activeBigText && !offlineModalOpen && !aboutModalOpen && (
+      {showBackToTop &&
+        !activeBigText &&
+        !offlineModalOpen &&
+        !aboutModalOpen &&
+        !entryModal.open &&
+        !quizConfig.open && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
