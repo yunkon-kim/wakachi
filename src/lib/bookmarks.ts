@@ -1,3 +1,8 @@
+import {
+  mirrorToIndexedDb,
+  readFromIndexedDb,
+  requestPersistentStorage,
+} from '@/lib/notebookSafety';
 import type { PhraseWithCategory } from '@/types/phrase';
 
 export const BOOKMARKS_STORAGE_KEY = 'wakachi:bookmarks';
@@ -136,6 +141,10 @@ function writeBookmarks(next: string[]) {
   } catch {
     // Ignore storage errors in restricted browsing modes.
   }
+  void mirrorToIndexedDb('bookmarks', next);
+  if (next.length > 0) {
+    void requestPersistentStorage();
+  }
   notifyBookmarkListeners();
 }
 
@@ -153,4 +162,31 @@ export function mergeBookmarks(incomingIds: string[]): number {
     writeBookmarks(merged);
   }
   return addedCount;
+}
+
+/**
+ * Seeds IndexedDB when localStorage has bookmarks, or auto-recovers bookmarks from IndexedDB
+ * when localStorage is empty.
+ */
+export async function syncOrRecoverBookmarksFromIndexedDb(): Promise<number> {
+  if (typeof window === 'undefined') {
+    return 0;
+  }
+  const current = readBookmarksSnapshot();
+  const mirrored = await readFromIndexedDb('bookmarks');
+  if (current.length > 0) {
+    if (!Array.isArray(mirrored) || mirrored.length === 0) {
+      await mirrorToIndexedDb('bookmarks', current);
+    }
+    void requestPersistentStorage();
+    return 0;
+  }
+  if (!Array.isArray(mirrored) || mirrored.length === 0) {
+    return 0;
+  }
+  const recovered = parseBookmarkIds(JSON.stringify(mirrored));
+  if (recovered.length === 0) {
+    return 0;
+  }
+  return mergeBookmarks(recovered);
 }
