@@ -497,7 +497,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           onClick={() => togglePref('showGloss')}
         />
       </div>
-      {(prefs.showSpacing || prefs.showPause) && (
+      {(prefs.showSpacing || prefs.showPause || prefs.showPronunciation) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
           {prefs.showSpacing && (
             <span className="inline-flex items-center gap-1.5">
@@ -515,6 +515,17 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                 className="inline-block h-3 w-0.5 rounded-full bg-amber-500 dark:bg-amber-400"
               />
               주황 선(쉼): 말할 때 잠깐 숨 고르기
+            </span>
+          )}
+          {prefs.showPronunciation && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-3.5 items-center justify-center rounded-sm border border-neutral-300 bg-neutral-100 px-1 font-mono text-xs leading-none text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+              >
+                -
+              </span>
+              하이픈(-): 길게 소리 내는 장음
             </span>
           )}
         </div>

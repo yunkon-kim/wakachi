@@ -191,4 +191,21 @@ describe('search helpers', () => {
     expect(searchPhrases(extended, '모치카에리데', 'all')[0]?.id).toBe('listen-eat-in-or-out');
     expect(searchPhrases(extended, '포장', 'all')[0]?.id).toBe('listen-eat-in-or-out');
   });
+
+  it('matches hyphenated long-vowel koPron with or without hyphens', () => {
+    const hyphenFixtures: PhraseWithCategory[] = [
+      {
+        ...fixtures[2],
+        chunks: [
+          { jp: '領収書を', kana: 'りょうしゅうしょを', koPron: '료-슈-쇼오', gloss: '영수증을' },
+          { jp: 'お願い', kana: 'おねがい', koPron: '오네가이', gloss: '부탁' },
+          { jp: 'できますか？', kana: 'できますか？', koPron: '데키마스카', gloss: '드릴 수 있을까요?' },
+        ],
+      },
+    ];
+
+    expect(searchPhrases(hyphenFixtures, '료슈쇼오', 'all')[0]?.id).toBe('biz-receipt-please');
+    expect(searchPhrases(hyphenFixtures, '료-슈-쇼', 'all')[0]?.id).toBe('biz-receipt-please');
+    expect(searchPhrases(hyphenFixtures, 'ㄹㅅㅅ', 'all')[0]?.id).toBe('biz-receipt-please');
+  });
 });
