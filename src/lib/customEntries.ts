@@ -1,3 +1,8 @@
+import {
+  mirrorToIndexedDb,
+  readFromIndexedDb,
+  requestPersistentStorage,
+} from '@/lib/notebookSafety';
 import type { Chunk, PhraseWithCategory } from '@/types/phrase';
 
 export const CUSTOM_ENTRIES_STORAGE_KEY = 'wakachi:customEntries';
@@ -329,6 +334,10 @@ function writeCustomEntries(next: CustomEntry[]) {
   } catch {
     // Ignore storage errors in restricted browsing modes.
   }
+  void mirrorToIndexedDb('customEntries', next);
+  if (next.length > 0) {
+    void requestPersistentStorage();
+  }
   notifyCustomEntryListeners();
 }
 
@@ -369,4 +378,31 @@ export function mergeImportedCustomEntries(incoming: CustomEntry[]): number {
     writeCustomEntries(merged);
   }
   return addedCount;
+}
+
+/**
+ * Seeds IndexedDB when localStorage has entries, or auto-recovers entries from IndexedDB
+ * when localStorage is empty (e.g., after browser storage eviction).
+ */
+export async function syncOrRecoverCustomEntriesFromIndexedDb(): Promise<number> {
+  if (typeof window === 'undefined') {
+    return 0;
+  }
+  const current = readCustomEntriesSnapshot();
+  const mirrored = await readFromIndexedDb('customEntries');
+  if (current.length > 0) {
+    if (!Array.isArray(mirrored) || mirrored.length === 0) {
+      await mirrorToIndexedDb('customEntries', current);
+    }
+    void requestPersistentStorage();
+    return 0;
+  }
+  if (!Array.isArray(mirrored) || mirrored.length === 0) {
+    return 0;
+  }
+  const recovered = parseCustomEntries(JSON.stringify(mirrored));
+  if (recovered.length === 0) {
+    return 0;
+  }
+  return mergeImportedCustomEntries(recovered);
 }

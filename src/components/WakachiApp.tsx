@@ -48,6 +48,7 @@ import {
   readBookmarksSnapshot,
   selectBookmarkedPhrases,
   subscribeBookmarks,
+  syncOrRecoverBookmarksFromIndexedDb,
   toggleBookmark,
 } from '@/lib/bookmarks';
 import {
@@ -61,6 +62,7 @@ import {
   parseNotebookBackup,
   readCustomEntriesSnapshot,
   subscribeCustomEntries,
+  syncOrRecoverCustomEntriesFromIndexedDb,
   updateCustomEntry,
 } from '@/lib/customEntries';
 import { buildPhraseRequestFormUrl } from '@/lib/githubIssue';
@@ -296,6 +298,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   const [remoteVersion, setRemoteVersion] = useState<string | null>(null);
   const [dismissedInAppBanner, setDismissedInAppBanner] = useState(false);
   const [copiedPageUrl, setCopiedPageUrl] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
 
   const offlineSupported = useSyncExternalStore(
     subscribeOnlineStatus,
@@ -327,6 +330,28 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      syncOrRecoverCustomEntriesFromIndexedDb(),
+      syncOrRecoverBookmarksFromIndexedDb(),
+    ])
+      .then(([recoveredEntries, recoveredBookmarks]) => {
+        if (!active || (recoveredEntries === 0 && recoveredBookmarks === 0)) {
+          return;
+        }
+        setRecoveryMessage(
+          `기기 보조 저장소에서 표현을 자동 복구했습니다 (직접 추가 ${recoveredEntries}개, 북마크 ${recoveredBookmarks}개).`
+        );
+      })
+      .catch(() => {
+        // Ignore recovery errors in restricted browsing modes.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!inAppInfo.canOpenExternal) {
@@ -838,6 +863,23 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       )}
 
       <main className="flex-1 space-y-4">
+        {recoveryMessage && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200"
+          >
+            <span>{recoveryMessage}</span>
+            <button
+              type="button"
+              aria-label="복구 안내 닫기"
+              onClick={() => setRecoveryMessage(null)}
+              className="inline-flex h-7 w-7 touch-manipulation items-center justify-center rounded-md hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {mode === 'study' ? (
           <>
             <div className="space-y-2.5">

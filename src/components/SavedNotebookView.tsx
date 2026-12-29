@@ -20,7 +20,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { type ChangeEvent, type ReactNode, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useRef, useState, useSyncExternalStore } from 'react';
 import { ChunkDisplay } from '@/components/ChunkDisplay';
 import { PhraseCard } from '@/components/PhraseCard';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +32,12 @@ import {
   type CustomEntry,
   customEntryToPhrase,
 } from '@/lib/customEntries';
+import {
+  evaluateBackupReminder,
+  readBackupMetaSnapshot,
+  recordBackupExport,
+  subscribeBackupMeta,
+} from '@/lib/notebookSafety';
 import { customEntryToQuizItem, phraseToQuizItem, type QuizItem } from '@/lib/quiz';
 import {
   buildExternalBrowserUrl,
@@ -115,6 +121,12 @@ export function SavedNotebookView({
     null
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const backupMeta = useSyncExternalStore(
+    subscribeBackupMeta,
+    readBackupMetaSnapshot,
+    () => null
+  );
+  const backupStatus = evaluateBackupReminder(customEntries, bookmarkIds, backupMeta);
 
   const visibleCustomEntries = sourceFilter === 'bookmarks' ? [] : customEntries;
   const visibleBookmarks = sourceFilter === 'custom' ? [] : scopedBookmarkedPhrases;
@@ -143,6 +155,7 @@ export function SavedNotebookView({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    recordBackupExport(customEntries, bookmarkIds);
     setStatusMessage({
       kind: 'ok',
       text: `백업 파일을 저장했습니다 (직접 추가 ${customEntries.length}개, 북마크 ${bookmarkIds.length}개).`,
@@ -243,9 +256,16 @@ export function SavedNotebookView({
             size="sm"
             onClick={handleExportBackup}
             disabled={customEntries.length === 0 && bookmarkIds.length === 0}
+            title={backupStatus.needsBackup ? '백업하지 않은 새 표현이 있습니다' : undefined}
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             백업
+            {backupStatus.needsBackup && (
+              <span
+                aria-label="백업 권장"
+                className="h-2 w-2 rounded-full bg-amber-500 dark:bg-amber-400"
+              />
+            )}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
@@ -298,8 +318,8 @@ export function SavedNotebookView({
       )}
 
       {customEntries.length > 0 && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          직접 추가한 표현은 이 기기 브라우저에 저장됩니다. 기기를 바꿀 때는 백업(JSON)을 활용해 주세요.
+        <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+          내가 추가한 표현은 지금 쓰는 앱(브라우저)에만 보관됩니다. 가끔 &apos;백업&apos;을 눌러 두면 폰을 바꾸거나 기록이 지워져도 안전합니다.
         </p>
       )}
 
