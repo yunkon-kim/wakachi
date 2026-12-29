@@ -11,6 +11,23 @@ export function joinPlainJapanese(chunks: Chunk[]): string {
 }
 
 /**
+ * Joins chunk Japanese text specifically for TTS speech synthesis:
+ * uses chunk.speechText when provided and inserts a Japanese comma at breath pauses
+ * (when not already punctuated) to prevent cross-clause rendaku/misreads.
+ */
+export function joinSpeechJapanese(chunks: Chunk[]): string {
+  let result = '';
+  for (let i = 0; i < chunks.length; i += 1) {
+    const part = chunks[i].speechText ?? chunks[i].jp;
+    result += part;
+    if (chunks[i].pauseAfter && i < chunks.length - 1 && !/[、。？！?!]$/.test(part)) {
+      result += '、';
+    }
+  }
+  return result;
+}
+
+/**
  * Joins chunk Japanese text with spaces (wakachigaki reading form).
  */
 export function joinSpacedJapanese(chunks: Chunk[]): string {
@@ -102,6 +119,7 @@ export function resolvePhraseWithSwap<T extends Phrase>(phrase: T, swapIndex: nu
       jp: swap.jp,
       kana: swap.kana,
       koPron: swap.koPron,
+      speechText: swap.speechText,
       gloss: swap.gloss ?? chunk.gloss,
     };
   });

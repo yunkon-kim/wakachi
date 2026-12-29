@@ -21,6 +21,7 @@ export interface ChunkSwap {
   jp: string;
   kana: string;
   koPron: string;
+  speechText?: string;
   gloss?: string;
   ko: string;
 }
@@ -35,6 +36,7 @@ export interface Chunk {
   jp: string;
   kana: string;
   koPron: string;
+  speechText?: string;
   gloss?: string;
   pauseAfter?: boolean;
   swapBaseLabel?: string;

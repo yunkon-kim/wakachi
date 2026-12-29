@@ -162,7 +162,7 @@
       "situation": "맛 조절",
       "ko": "덜 맵게 해 주실 수 있나요?",
       "chunks": [
-        { "jp": "辛さを", "kana": "からさを", "koPron": "카라사오", "gloss": "맵기를" },
+        { "jp": "辛さを", "kana": "からさを", "koPron": "카라사오", "speechText": "からさを", "gloss": "맵기를" },
         { "jp": "控えめに", "kana": "ひかえめに", "koPron": "히카에메니", "gloss": "덜/약하게", "pauseAfter": true },
         { "jp": "できますか？", "kana": "できますか？", "koPron": "데키마스카", "gloss": "가능한가요?" }
       ],

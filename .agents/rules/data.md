@@ -22,6 +22,7 @@ Content inside `data/` is licensed separately under **CC BY-NC-ND 4.0**. Follow 
 - `id`: Globally unique semantic slug matching `^[a-z0-9]+(-[a-z0-9]+)*$`, prefixed by category (e.g., `biz-`, `rest-`, `trans-`, `shop-`, `hotel-`, `airport-`, `emerg-`).
 - `kana`: Full hiragana/katakana reading for the chunk. `<ruby>` furigana is displayed automatically only when kanji is present.
 - `koPron`: Natural, beginner-friendly Korean pronunciation guide matching the chunk. Mark Japanese long vowels (`ー`, o-column+`う`/`お`, u-column+`う`, i-column+`い`) with ASCII hyphen `-` (e.g., `아리가토-`, `카-도데`, `토-쿄-에키니`). Do not insert `-` across morpheme boundaries or break Hangul syllables.
+- `speechText` (optional on `chunk` / `swap`): Kana-friendly text passed strictly to TTS when a kanji phrase might be misread (e.g., `払います。` -> `はらいます。` to avoid `ばらい` rendaku).
 - `gloss`: Concise Korean meaning of that chunk so learners understand why it splits there.
 - `tip`: Practical, concise travel or business etiquette tip in Korean. Inline Japanese expressions inside `tip` must follow the same Wakachi conventions: Bunsetsu wakachigaki spaces, `' [쉼] '` strictly for speaking breath pauses (rendered as an inline amber pause badge), and Korean pronunciation in parentheses with ASCII `-` for long vowels.
 - `keywords`: Unique Korean/Japanese synonyms for Search Mode (include common business/casual terms).

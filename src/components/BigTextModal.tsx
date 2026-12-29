@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import {
   findSwappableChunkIndex,
   joinKoreanPronunciation,
-  joinPlainJapanese,
+  joinSpeechJapanese,
   resolvePhraseWithSwap,
 } from '@/lib/wakachi';
 import { requestScreenWakeLock, type WakeLockSentinelLike } from '@/lib/wakeLock';
@@ -263,7 +263,7 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
             <button
               type="button"
               onClick={() =>
-                speakJapanese(speechKey, phrase.id, joinPlainJapanese(effectivePhrase.chunks), 0.92)
+                speakJapanese(speechKey, phrase.id, joinSpeechJapanese(effectivePhrase.chunks), 0.92)
               }
               className={cn(
                 'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',

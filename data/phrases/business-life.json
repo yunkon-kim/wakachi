@@ -149,7 +149,7 @@
       "situation": "거래처 회식",
       "ko": "오늘 즐거운 시간 감사합니다.",
       "chunks": [
-        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "gloss": "오늘은", "pauseAfter": true },
+        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "speechText": "きょうは", "gloss": "오늘은", "pauseAfter": true },
         { "jp": "楽しい", "kana": "たのしい", "koPron": "타노시-", "gloss": "즐거운" },
         { "jp": "時間を", "kana": "じかんを", "koPron": "지칸오", "gloss": "시간을", "pauseAfter": true },
         { "jp": "ありがとう", "kana": "ありがとう", "koPron": "아리가토-", "gloss": "감사" },
@@ -198,7 +198,7 @@
       "situation": "스몰토크",
       "ko": "오늘은 날씨가 참 좋네요.",
       "chunks": [
-        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "gloss": "오늘은", "pauseAfter": true },
+        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "speechText": "きょうは", "gloss": "오늘은", "pauseAfter": true },
         { "jp": "いい", "kana": "いい", "koPron": "이-", "gloss": "좋은" },
         { "jp": "お天気ですね。", "kana": "おてんきですね。", "koPron": "오텐키데스네", "gloss": "날씨네요" }
       ],

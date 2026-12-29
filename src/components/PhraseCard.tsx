@@ -32,6 +32,7 @@ import {
   findSwappableChunkIndex,
   joinKoreanPronunciation,
   joinPlainJapanese,
+  joinSpeechJapanese,
   joinSpokenPronunciation,
   needsFurigana,
   resolvePhraseWithSwap,
@@ -97,6 +98,7 @@ export function PhraseCard({
 
   const effectivePhrase = resolvePhraseWithSwap(phrase, selectedSwapIndex);
   const plainJapanese = joinPlainJapanese(effectivePhrase.chunks);
+  const speechJapanese = joinSpeechJapanese(effectivePhrase.chunks);
 
   const replies = phrase.replies ?? [];
   const hasReplies = isListening && replies.length > 0;
@@ -353,7 +355,7 @@ export function PhraseCard({
                       speakJapanese(
                         replySpeechKey,
                         phrase.id,
-                        joinPlainJapanese(activeReply.chunks),
+                        joinSpeechJapanese(activeReply.chunks),
                         0.95
                       )
                     }
@@ -451,7 +453,7 @@ export function PhraseCard({
                     variant={isSpeakingNormal ? 'default' : 'outline'}
                     size="sm"
                     aria-pressed={isSpeakingNormal}
-                    onClick={() => speakJapanese(normalSpeechKey, phrase.id, plainJapanese, 1.0)}
+                    onClick={() => speakJapanese(normalSpeechKey, phrase.id, speechJapanese, 1.0)}
                   >
                     {isSpeakingNormal ? (
                       <>
@@ -469,7 +471,7 @@ export function PhraseCard({
                     variant={isSpeakingSlow ? 'default' : 'outline'}
                     size="sm"
                     aria-pressed={isSpeakingSlow}
-                    onClick={() => speakJapanese(slowSpeechKey, phrase.id, plainJapanese, 0.72)}
+                    onClick={() => speakJapanese(slowSpeechKey, phrase.id, speechJapanese, 0.72)}
                   >
                     {isSpeakingSlow ? (
                       <>
