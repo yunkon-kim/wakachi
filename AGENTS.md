@@ -54,6 +54,8 @@ See `.agents/rules/ui.md` for full rules.
 
 - Do not run `git push` or create pull requests unless explicitly asked by the user.
 - Keep commit titles conventional and concise (`<= 50` characters).
+- When committing with bullets, keep all body bullets in a single multi-line `-m` (or `-F -`) separated by single newlines; never pass one `-m` per bullet, which adds blank lines between bullets.
+- When creating a feature branch from a remote branch (e.g., `origin/main`), use `--no-track` so the branch never tracks `main`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
