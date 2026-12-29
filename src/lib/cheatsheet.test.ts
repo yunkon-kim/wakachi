@@ -30,4 +30,27 @@ describe('cheatsheet data', () => {
       }
     }
   });
+
+  it('includes special calendar date readings in the days tab', () => {
+    const daysTab = CHEATSHEET_TABS.find((tab) => tab.id === 'days');
+    expect(daysTab).toBeDefined();
+    const itemIds = daysTab?.sections.flatMap((section) => section.items.map((item) => item.id));
+    expect(itemIds).toEqual(
+      expect.arrayContaining([
+        'date-1',
+        'date-2',
+        'date-3',
+        'date-4',
+        'date-5',
+        'date-6',
+        'date-7',
+        'date-8',
+        'date-9',
+        'date-10',
+        'date-14',
+        'date-20',
+        'date-24',
+      ])
+    );
+  });
 });
