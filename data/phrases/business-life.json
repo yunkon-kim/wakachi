@@ -11,7 +11,7 @@
         { "jp": "会社名で", "kana": "かいしゃめいで", "koPron": "카이샤메이데", "gloss": "회사명으로" },
         { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
       ],
-      "tip": "領収書(료슈쇼)를 받을 때 직원이 宛名(수신인)를 물어보면 회사명 메모를 보여 주며 말하세요.",
+      "tip": "領収書(료-슈-쇼)를 받을 때 직원이 宛名(아테나, 수신인)를 물어보면 회사명 메모를 보여 주며 말하세요.",
       "keywords": ["영수증", "수신인", "아테나", "회사명", "경비", "정산", "宛名"],
       "politeness": "polite",
       "essential": true,
@@ -56,7 +56,7 @@
         { "jp": "メールで", "kana": "めーるで", "koPron": "메-루데", "gloss": "이메일로", "pauseAfter": true },
         { "jp": "お送りします。", "kana": "おおくりします。", "koPron": "오오쿠리시마스", "gloss": "보내 드리겠습니다" }
       ],
-      "tip": "발표 후 '이메일로 보내겠다'고만 하면 시점이 모호해 보일 수 있습니다. '今日中に(쿄주니, 오늘 중으로)'를 덧붙이면 일본 비즈니스에서 훨씬 신뢰감이 높습니다.",
+      "tip": "발표 후 '이메일로 보내겠다'고만 하면 시점이 모호해 보일 수 있습니다. 今日中に(쿄-주-니, 오늘 중으로)를 덧붙이면 일본 비즈니스에서 훨씬 신뢰감이 높습니다.",
       "keywords": ["자료", "이메일", "공유", "전송", "발표", "시료", "資料"],
       "politeness": "formal",
       "essential": true,
@@ -118,7 +118,7 @@
         { "jp": "ひとつ", "kana": "ひとつ", "koPron": "히토츠", "gloss": "하나" },
         { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
       ],
-      "tip": "이자카야나 회식 첫 주문에서 가장 흔하게 듣는 표현입니다. 알코올이 싫다면 ウーロン茶(우롱차)로 바꿔 말하세요.",
+      "tip": "이자카야나 회식 첫 주문에서 가장 흔하게 듣는 표현입니다. 알코올이 싫다면 ウーロン茶(우-론차, 우롱차)로 바꿔 말하세요.",
       "keywords": ["생맥주", "맥주", "회식", "이자카야", "첫잔", "토리아에즈", "生ビール"],
       "politeness": "polite",
       "essential": false,
@@ -159,6 +159,157 @@
       "keywords": ["회식", "마무리", "감사", "시간", "헤어질때", "楽しい"],
       "politeness": "polite",
       "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-smalltalk-first-visit",
+      "situation": "스몰토크",
+      "ko": "도쿄 출장은 이번이 처음입니다.",
+      "chunks": [
+        {
+          "jp": "東京への",
+          "kana": "とうきょうへの",
+          "koPron": "토-쿄-에노",
+          "gloss": "도쿄로의",
+          "swapBaseLabel": "도쿄",
+          "swaps": [
+          {"label": "오사카", "jp": "大阪への", "kana": "おおさかへの", "koPron": "오-사카에노", "gloss": "오사카로의", "ko": "오사카 출장은 이번이 처음입니다."},
+          {"label": "나고야", "jp": "名古屋への", "kana": "なごやへの", "koPron": "나고야에노", "gloss": "나고야로의", "ko": "나고야 출장은 이번이 처음입니다."},
+          {"label": "후쿠오카", "jp": "福岡への", "kana": "ふくおかへの", "koPron": "후쿠오카에노", "gloss": "후쿠오카로의", "ko": "후쿠오카 출장은 이번이 처음입니다."},
+          {"label": "일본", "jp": "日本への", "kana": "にほんへの", "koPron": "니혼에노", "gloss": "일본으로의", "ko": "일본 출장은 이번이 처음입니다."}
+        ]
+        },
+        { "jp": "出張は", "kana": "しゅっちょうは", "koPron": "슛초-와", "gloss": "출장은", "pauseAfter": true },
+        { "jp": "今回が", "kana": "こんかいが", "koPron": "콘카이가", "gloss": "이번이" },
+        { "jp": "初めてです。", "kana": "はじめてです。", "koPron": "하지메테데스", "gloss": "처음입니다" }
+      ],
+      "tip": "미팅 전 엘리베이터나 회식 초반 어색함을 푸는 최고의 스몰토크 소재입니다. 상대가 자연스럽게 맛집이나 날씨 이야기로 이어 줍니다.",
+      "keywords": ["스몰토크", "출장", "처음", "도쿄", "오사카", "대화", "初めて"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-smalltalk-weather",
+      "situation": "스몰토크",
+      "ko": "오늘은 날씨가 참 좋네요.",
+      "chunks": [
+        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "gloss": "오늘은", "pauseAfter": true },
+        { "jp": "いい", "kana": "いい", "koPron": "이-", "gloss": "좋은" },
+        { "jp": "お天気ですね。", "kana": "おてんきですね。", "koPron": "오텐키데스네", "gloss": "날씨네요" }
+      ],
+      "tip": "일본 비즈니스 스몰토크에서 날씨 이야기는 가장 안전하고 보편적인 아이스브레이킹입니다. 더울 때는 暑いですね(아츠이데스네), 추울 때는 寒いですね(사무이데스네)로 바꿉니다.",
+      "keywords": ["날씨", "스몰토크", "인사", "아이스브레이킹", "대화", "天気"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-smalltalk-food-good",
+      "situation": "거래처 회식",
+      "ko": "정말 맛있네요! 좋은 가게네요.",
+      "chunks": [
+        { "jp": "とても", "kana": "とても", "koPron": "토테모", "gloss": "정말" },
+        { "jp": "美味しいですね。", "kana": "おいしいですね。", "koPron": "오이시-데스네", "gloss": "맛있네요", "pauseAfter": true },
+        { "jp": "いい", "kana": "いい", "koPron": "이-", "gloss": "좋은" },
+        { "jp": "お店ですね。", "kana": "おみせですね。", "koPron": "오미세데스네", "gloss": "가게네요" }
+      ],
+      "tip": "상대방이 예약해 준 식당이나 이자카야에서 음식과 가게를 함께 칭찬하면 회식 분위기가 금세 부드러워집니다.",
+      "keywords": ["맛있어요", "회식", "식사", "칭찬", "가게", "스몰토크", "美味しい"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-small-gift",
+      "situation": "방문/선물",
+      "ko": "작은 성의지만 받아 주세요.",
+      "chunks": [
+        { "jp": "つまらない", "kana": "つまらない", "koPron": "츠마라나이", "gloss": "변변찮은" },
+        { "jp": "ものですが、", "kana": "ものですが、", "koPron": "모노데스가", "gloss": "것이지만", "pauseAfter": true },
+        { "jp": "どうぞ。", "kana": "どうぞ。", "koPron": "도-조", "gloss": "받으세요" }
+      ],
+      "tip": "한국에서 챙겨 간 과자나 기념품(오미야게)을 건넬 때 쓰는 일본식 겸양 관용구입니다. 최근에는 心ばかりですが(코코로바카리데스가, 작은 마음이지만)도 많이 씁니다.",
+      "keywords": ["선물", "기념품", "오미야게", "방문", "성의", "거래처", "どうぞ"],
+      "politeness": "formal",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-restroom-office",
+      "situation": "사옥 방문",
+      "ko": "실례지만 화장실을 잠시 이용해도 될까요?",
+      "chunks": [
+        { "jp": "恐れ入りますが、", "kana": "おそれいりますが、", "koPron": "오소레이리마스가", "gloss": "실례지만", "pauseAfter": true },
+        { "jp": "お手洗いを", "kana": "おてあらいを", "koPron": "오테아라이오", "gloss": "화장실을" },
+        { "jp": "お借りしても", "kana": "おかりしても", "koPron": "오카리시테모", "gloss": "잠시 써도" },
+        { "jp": "よろしいですか？", "kana": "よろしいですか？", "koPron": "요로시-데스카", "gloss": "될까요?" }
+      ],
+      "tip": "거래처 사무실에서는 '어디인가요?'보다 お借りしても(오카리시테모, 잠시 빌려 써도)처럼 묻는 것이 훨씬 정중한 비즈니스 매너입니다.",
+      "keywords": ["화장실", "사무실", "사옥", "방문", "매너", "비즈니스", "お借り"],
+      "politeness": "formal",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-leave-first",
+      "situation": "업무/회식 마무리",
+      "ko": "먼저 실례하겠습니다.",
+      "chunks": [
+        { "jp": "お先に", "kana": "おさきに", "koPron": "오사키니", "gloss": "먼저" },
+        { "jp": "失礼いたします。", "kana": "しつれいいたします。", "koPron": "시츠레이이타시마스", "gloss": "실례하겠습니다" }
+      ],
+      "tip": "오피스에서 먼저 퇴근하거나 회식 자리에서 먼저 일어나야 할 때 반드시 건네는 필수 인사입니다.",
+      "keywords": ["퇴근", "먼저", "인사", "회식", "사무실", "실례", "お先に"],
+      "politeness": "formal",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-japanese-studying",
+      "situation": "스몰토크",
+      "ko": "요즘 일본어를 열심히 공부하고 있습니다.",
+      "chunks": [
+        { "jp": "今、", "kana": "いま、", "koPron": "이마", "gloss": "지금", "pauseAfter": true },
+        { "jp": "日本語を", "kana": "にほんごを", "koPron": "니혼고오", "gloss": "일본어를" },
+        { "jp": "勉強して", "kana": "べんきょうして", "koPron": "벤쿄-시테", "gloss": "공부하고" },
+        { "jp": "います。", "kana": "います。", "koPron": "이마스", "gloss": "있습니다" }
+      ],
+      "tip": "미팅 전이나 회식 자리에서 이 한마디를 건네면 상대방이 훨씬 친절하고 천천히 말해 줍니다. 일본어 과외 중이라면 최고의 대화 물꼬가 됩니다.",
+      "keywords": ["일본어", "공부", "과외", "스몰토크", "학습", "대화", "勉強"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "bizlife-contact-by-email",
+      "situation": "업무 협의",
+      "ko": "자세한 내용은 이메일로 다시 안내드리겠습니다.",
+      "chunks": [
+        { "jp": "詳細は", "kana": "しょうさいは", "koPron": "쇼-사이와", "gloss": "자세한 내용은", "pauseAfter": true },
+        { "jp": "メールにて", "kana": "めーるにて", "koPron": "메-루니테", "gloss": "이메일로" },
+        { "jp": "ご案内いたします。", "kana": "ごあんないいたします。", "koPron": "고안나이이타시마스", "gloss": "안내드리겠습니다" }
+      ],
+      "tip": "구두 미팅에서 세부 일정이나 견적 조건을 정리할 때 쓰는 정중한 표현입니다. '메일로'를 メールにて(메-루니테)라고 하면 비즈니스 격식이 한층 올라갑니다.",
+      "keywords": ["이메일", "안내", "상세", "견적", "일정", "업무", "詳細"],
+      "politeness": "formal",
+      "essential": false,
       "showToStaff": false,
       "tripTypes": ["business"],
       "addedAt": "2026-12-29"

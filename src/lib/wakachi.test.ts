@@ -37,9 +37,9 @@ describe('wakachi helpers', () => {
     expect(joinKoreanPronunciation(sampleChunks)).toBe('칸코쿠고노 메뉴와 아리마스카');
   });
 
-  it('joins spoken Japanese and pronunciation with slash only at breath pauses', () => {
-    expect(joinSpokenJapanese(sampleChunks)).toBe('韓国語のメニューは / ありますか？');
-    expect(joinSpokenPronunciation(sampleChunks)).toBe('칸코쿠고노 메뉴와 / 아리마스카');
+  it('joins spoken Japanese and pronunciation with pause token only at breath pauses', () => {
+    expect(joinSpokenJapanese(sampleChunks)).toBe('韓国語のメニューは [쉼] ありますか？');
+    expect(joinSpokenPronunciation(sampleChunks)).toBe('칸코쿠고노 메뉴와 [쉼] 아리마스카');
   });
 
   it('enables furigana only for chunks containing kanji with distinct kana reading', () => {

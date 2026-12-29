@@ -9,11 +9,13 @@ import {
   ChevronDown,
   ChevronUp,
   CloudDownload,
+  Compass,
   Copy,
   ExternalLink,
   Globe,
   GraduationCap,
   HardDrive,
+  Hash,
   Info,
   MessageSquarePlus,
   Moon,
@@ -29,11 +31,13 @@ import {
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AboutModal } from '@/components/AboutModal';
 import { BigTextModal } from '@/components/BigTextModal';
+import { CheatsheetModal } from '@/components/CheatsheetModal';
 import { CustomEntryModal } from '@/components/CustomEntryModal';
 import { OfflineModal } from '@/components/OfflineModal';
 import { PhraseCard } from '@/components/PhraseCard';
 import { QuizModal } from '@/components/QuizModal';
 import { CustomEntryCard, SavedNotebookView } from '@/components/SavedNotebookView';
+import { ScenarioModal } from '@/components/ScenarioModal';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
@@ -69,6 +73,7 @@ import {
   subscribeOnlineStatus,
 } from '@/lib/offline';
 import { phraseToQuizItem, type QuizItem } from '@/lib/quiz';
+import { filterScenariosByTrip, SCENARIO_COURSES } from '@/lib/scenarios';
 import {
   filterByTripType,
   findMatchingSwapIndex,
@@ -285,6 +290,8 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   }>({ open: false, title: '', items: [] });
   const [offlineModalOpen, setOfflineModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [scenarioModalOpen, setScenarioModalOpen] = useState(false);
+  const [cheatsheetModalOpen, setCheatsheetModalOpen] = useState(false);
   const [remoteVersion, setRemoteVersion] = useState<string | null>(null);
   const [dismissedInAppBanner, setDismissedInAppBanner] = useState(false);
   const [copiedPageUrl, setCopiedPageUrl] = useState(false);
@@ -311,7 +318,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     offlineModalOpen ||
     aboutModalOpen ||
     entryModal.open ||
-    quizConfig.open;
+    quizConfig.open ||
+    scenarioModalOpen ||
+    cheatsheetModalOpen;
   useBodyScrollLock(anyModalOpen);
 
   useEffect(() => {
@@ -476,6 +485,11 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     query: searchQuery,
     tripFilter,
   });
+
+  const visibleScenarioCount = useMemo(
+    () => filterScenariosByTrip(SCENARIO_COURSES, tripFilter).length,
+    [tripFilter]
+  );
 
   const fallbackQuizPool = useMemo(
     () =>
@@ -888,28 +902,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>단어 바꾸기 ({swappableCount})</span>
                   </button>
-                  {studyPhrases.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleStartQuiz(
-                          activeCategory === 'all'
-                            ? '현재 학습 표현'
-                            : categoryLabelMap.get(activeCategory) ?? activeCategory,
-                          studyPhrases.map((phrase) =>
-                            phraseToQuizItem(
-                              phrase,
-                              categoryLabelMap.get(phrase.category) ?? phrase.category
-                            )
-                          )
-                        )
-                      }
-                      className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 sm:text-sm"
-                    >
-                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>시험 보기</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     aria-expanded={openPanel === 'options'}
@@ -973,6 +965,53 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
               )}
 
               {displayOptionsPanel}
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPanel('none');
+                    setScenarioModalOpen(true);
+                  }}
+                  className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
+                >
+                  <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>상황 코스 ({visibleScenarioCount})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPanel('none');
+                    setCheatsheetModalOpen(true);
+                  }}
+                  className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
+                >
+                  <Hash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>숫자/가격표</span>
+                </button>
+                {studyPhrases.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleStartQuiz(
+                        activeCategory === 'all'
+                          ? '현재 학습 표현'
+                          : categoryLabelMap.get(activeCategory) ?? activeCategory,
+                        studyPhrases.map((phrase) =>
+                          phraseToQuizItem(
+                            phrase,
+                            categoryLabelMap.get(phrase.category) ?? phrase.category
+                          )
+                        )
+                      )
+                    }
+                    className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>시험 보기</span>
+                  </button>
+                )}
+              </div>
 
               {hasActiveQuickFilter && (
                 <div className="flex items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
@@ -1334,6 +1373,40 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         </div>
       </footer>
 
+      <ScenarioModal
+        open={scenarioModalOpen}
+        tripFilter={tripFilter}
+        phrases={dataset.phrases}
+        categoryLabelMap={categoryLabelMap}
+        showSpacing={prefs.showSpacing}
+        showPause={prefs.showPause}
+        showFurigana={prefs.showFurigana}
+        showPronunciation={prefs.showPronunciation}
+        showGloss={prefs.showGloss}
+        textScale={textScale}
+        bookmarkSet={bookmarkSet}
+        speechSupported={speechSupported}
+        activeSpeechKey={activeSpeechKey}
+        speechState={speechState}
+        inAppInfo={inAppInfo}
+        onToggleBookmark={toggleBookmark}
+        onShowBigText={handleShowBigText}
+        onStartQuiz={handleStartQuiz}
+        onClose={() => setScenarioModalOpen(false)}
+      />
+
+      <CheatsheetModal
+        open={cheatsheetModalOpen}
+        showSpacing={prefs.showSpacing}
+        showPause={prefs.showPause}
+        showFurigana={prefs.showFurigana}
+        showPronunciation={prefs.showPronunciation}
+        speechSupported={speechSupported}
+        activeSpeechKey={activeSpeechKey}
+        speechState={speechState}
+        onClose={() => setCheatsheetModalOpen(false)}
+      />
+
       <BigTextModal
         phrase={activeBigText?.phrase ?? null}
         initialSwapIndex={activeBigText?.swapIndex ?? null}
@@ -1446,7 +1519,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         !offlineModalOpen &&
         !aboutModalOpen &&
         !entryModal.open &&
-        !quizConfig.open && (
+        !quizConfig.open &&
+        !scenarioModalOpen &&
+        !cheatsheetModalOpen && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

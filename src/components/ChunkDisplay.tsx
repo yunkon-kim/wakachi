@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { InlinePauseBadge, TipText } from '@/components/TipText';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
 import {
@@ -72,15 +73,16 @@ export function ChunkDisplay({
                 ) : (
                   <span className={highlightClass}>{chunk.jp}</span>
                 )}
-                {hasPause && (
-                  <span
-                    aria-label="잠깐 쉬어 읽기"
-                    title="말할 때 잠깐 쉬는 부분"
-                    className="mx-1.5 font-normal text-amber-600 dark:text-amber-400"
-                  >
-                    /
-                  </span>
-                )}
+                {hasPause &&
+                  (large ? (
+                    <span
+                      aria-label="잠깐 쉬어 읽기"
+                      title="말할 때 잠깐 쉬는 부분"
+                      className="mx-2 inline-block h-6 w-0.5 rounded-full bg-amber-500 align-middle dark:bg-amber-400"
+                    />
+                  ) : (
+                    <InlinePauseBadge />
+                  ))}
               </Fragment>
             );
           })}
@@ -93,7 +95,7 @@ export function ChunkDisplay({
               large ? 'text-base sm:text-lg' : isScaled ? 'text-base' : 'text-sm'
             )}
           >
-            {pronText}
+            <TipText text={pronText} showSpacing={true} showPause={showPause} />
           </p>
         )}
       </div>

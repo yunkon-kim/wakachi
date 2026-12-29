@@ -23,7 +23,7 @@ Content inside `data/` is licensed separately under **CC BY-NC-ND 4.0**. Follow 
 - `kana`: Full hiragana/katakana reading for the chunk. `<ruby>` furigana is displayed automatically only when kanji is present.
 - `koPron`: Natural, beginner-friendly Korean pronunciation guide matching the chunk. Mark Japanese long vowels (`ー`, o-column+`う`/`お`, u-column+`う`, i-column+`い`) with ASCII hyphen `-` (e.g., `아리가토-`, `카-도데`, `토-쿄-에키니`). Do not insert `-` across morpheme boundaries or break Hangul syllables.
 - `gloss`: Concise Korean meaning of that chunk so learners understand why it splits there.
-- `tip`: Practical, concise travel or business etiquette tip in Korean.
+- `tip`: Practical, concise travel or business etiquette tip in Korean. Inline Japanese expressions inside `tip` must follow the same Wakachi conventions: Bunsetsu wakachigaki spaces, `' [쉼] '` strictly for speaking breath pauses (rendered as an inline amber pause badge), and Korean pronunciation in parentheses with ASCII `-` for long vowels.
 - `keywords`: Unique Korean/Japanese synonyms for Search Mode (include common business/casual terms).
 - `tripTypes`: Non-empty unique array of `casual` and/or `business`.
 - `politeness`: Use `formal` for business Keigo, `polite` for standard `です/ます`, `casual` for informal speech.
