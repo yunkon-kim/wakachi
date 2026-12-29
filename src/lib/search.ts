@@ -1,4 +1,4 @@
-import type { CustomEntry } from '@/lib/customEntries';
+import { buildChunksFromCustomEntry, type CustomEntry } from '@/lib/customEntries';
 import {
   findSwappableChunkIndex,
   joinKoreanPronunciation,
@@ -342,6 +342,10 @@ export function searchCustomEntries(entries: CustomEntry[], query: string): Cust
       let score = 0;
       const koNorm = normalize(entry.ko);
       const koCompact = compact(entry.ko);
+      const chunks = buildChunksFromCustomEntry(entry);
+      const jpPlainNorm = normalize(joinPlainJapanese(chunks));
+      const jpPlainCompact = compact(jpPlainNorm);
+      const kanaCompact = compact(chunks.map((c) => c.kana).join(''));
       const jpNorm = normalize(entry.jp);
       const jpCompact = compact(entry.jp);
       const pronNorm = normalize(entry.koPron);
@@ -352,7 +356,15 @@ export function searchCustomEntries(entries: CustomEntry[], query: string): Cust
       if (koNorm === rawQuery) score += 120;
       else if (koNorm.includes(rawQuery) || koCompact.includes(compactQuery)) score += 90;
 
-      if (jpNorm.includes(rawQuery) || jpCompact.includes(compactQuery)) score += 70;
+      if (
+        jpNorm.includes(rawQuery) ||
+        jpCompact.includes(compactQuery) ||
+        jpPlainNorm.includes(rawQuery) ||
+        jpPlainCompact.includes(compactQuery) ||
+        kanaCompact.includes(compactQuery)
+      ) {
+        score += 70;
+      }
       if (pronCompact.length > 0 && (pronNorm.includes(rawQuery) || pronCompact.includes(compactQuery))) {
         score += 65;
       }

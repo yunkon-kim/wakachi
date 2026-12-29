@@ -47,7 +47,7 @@ import {
 } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
-import { joinPlainJapanese } from '@/lib/wakachi';
+import { joinPlainJapanese, joinSpeechJapanese } from '@/lib/wakachi';
 import type { CategoryId, PhraseWithCategory } from '@/types/phrase';
 
 type SavedSourceFilter = 'all' | 'custom' | 'bookmarks';
@@ -360,6 +360,7 @@ export function SavedNotebookView({
               entry={entry}
               showSpacing={showSpacing}
               showPause={showPause}
+              showFurigana={showFurigana}
               showPronunciation={showPronunciation}
               textScale={textScale}
               speechSupported={speechSupported}
@@ -435,6 +436,7 @@ export interface CustomEntryCardProps {
   entry: CustomEntry;
   showSpacing: boolean;
   showPause?: boolean;
+  showFurigana?: boolean;
   showPronunciation: boolean;
   textScale: TextScale;
   speechSupported: boolean;
@@ -451,6 +453,7 @@ export function CustomEntryCard({
   entry,
   showSpacing,
   showPause = true,
+  showFurigana = true,
   showPronunciation,
   textScale,
   speechSupported,
@@ -468,6 +471,7 @@ export function CustomEntryCard({
 
   const chunks = buildChunksFromCustomEntry(entry);
   const plainJapanese = joinPlainJapanese(chunks);
+  const speechJapanese = joinSpeechJapanese(chunks);
   const isScaled = textScale === 'large';
   const normalSpeechKey = `${entry.id}:normal`;
   const slowSpeechKey = `${entry.id}:slow`;
@@ -564,7 +568,7 @@ export function CustomEntryCard({
           chunks={chunks}
           showSpacing={showSpacing}
           showPause={showPause}
-          showFurigana={false}
+          showFurigana={showFurigana}
           showPronunciation={showPronunciation}
           showGloss={false}
           textScale={textScale}
@@ -624,7 +628,7 @@ export function CustomEntryCard({
                     variant={isSpeakingNormal ? 'default' : 'outline'}
                     size="sm"
                     aria-pressed={isSpeakingNormal}
-                    onClick={() => speakJapanese(normalSpeechKey, entry.id, plainJapanese, 1.0)}
+                    onClick={() => speakJapanese(normalSpeechKey, entry.id, speechJapanese, 1.0)}
                   >
                     {isSpeakingNormal ? (
                       <>
@@ -642,7 +646,7 @@ export function CustomEntryCard({
                     variant={isSpeakingSlow ? 'default' : 'outline'}
                     size="sm"
                     aria-pressed={isSpeakingSlow}
-                    onClick={() => speakJapanese(slowSpeechKey, entry.id, plainJapanese, 0.72)}
+                    onClick={() => speakJapanese(slowSpeechKey, entry.id, speechJapanese, 0.72)}
                   >
                     {isSpeakingSlow ? (
                       <>

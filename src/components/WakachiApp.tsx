@@ -1249,6 +1249,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         entry={entry}
                         showSpacing={prefs.showSpacing}
                         showPause={prefs.showPause}
+                        showFurigana={prefs.showFurigana}
                         showPronunciation={prefs.showPronunciation}
                         textScale={textScale}
                         speechSupported={speechSupported}
