@@ -116,33 +116,55 @@ export function createCustomEntryRecord(
 }
 
 /**
- * Converts user-entered spaced Japanese and optional pronunciation into Wakachi chunks.
+ * Converts user-entered spaced Japanese (with optional [쉼] pause tokens) and pronunciation
+ * into Wakachi chunks.
  */
 export function buildChunksFromCustomEntry(entry: Pick<CustomEntry, 'jp' | 'koPron'>): Chunk[] {
-  const jpParts = entry.jp
+  const rawTokens = entry.jp
     .trim()
     .split(/\s+/)
     .filter((part) => part.length > 0);
-  const safeJpParts = jpParts.length > 0 ? jpParts : [entry.jp.trim()];
 
-  const pronTrimmed = entry.koPron.trim();
-  const pronParts = pronTrimmed
-    ? pronTrimmed.split(/\s+/).filter((part) => part.length > 0)
-    : [];
-
-  return safeJpParts.map((jpPart, index) => {
-    let koPron = '';
-    if (pronParts.length === safeJpParts.length) {
-      koPron = pronParts[index] ?? '';
-    } else if (index === 0) {
-      koPron = pronTrimmed;
+  const chunks: Chunk[] = [];
+  for (const token of rawTokens) {
+    if (token === '[쉼]') {
+      if (chunks.length > 0) {
+        chunks[chunks.length - 1].pauseAfter = true;
+      }
+      continue;
     }
-    return {
-      jp: jpPart,
-      kana: jpPart,
-      koPron,
-    };
-  });
+    chunks.push({
+      jp: token,
+      kana: token,
+      koPron: '',
+    });
+  }
+
+  if (chunks.length === 0) {
+    chunks.push({
+      jp: entry.jp.trim(),
+      kana: entry.jp.trim(),
+      koPron: '',
+    });
+  }
+
+  // Never allow pauseAfter on the final chunk.
+  delete chunks[chunks.length - 1].pauseAfter;
+
+  const pronParts = entry.koPron
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part.length > 0 && part !== '[쉼]');
+
+  if (pronParts.length === chunks.length) {
+    for (let i = 0; i < chunks.length; i += 1) {
+      chunks[i].koPron = pronParts[i] ?? '';
+    }
+  } else if (pronParts.length > 0) {
+    chunks[0].koPron = pronParts.join(' ');
+  }
+
+  return chunks;
 }
 
 /**
@@ -227,7 +249,7 @@ export function parseNotebookBackup(
 
 function contentDedupeKey(entry: Pick<CustomEntry, 'ko' | 'jp'>): string {
   const koKey = entry.ko.trim().toLowerCase();
-  const jpKey = entry.jp.trim().replace(/\s+/g, '');
+  const jpKey = entry.jp.trim().replaceAll('[쉼]', '').replace(/\s+/g, '');
   return `${koKey}::${jpKey}`;
 }
 

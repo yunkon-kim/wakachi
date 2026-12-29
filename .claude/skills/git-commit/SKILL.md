@@ -16,7 +16,8 @@ description: Generate conventional commit messages for Wakachi based on staged G
    - **Scopes**: `data`, `ui`, `theme`, `search`, `offline`, `scripts`, `ci`, `docs`
 5. **Compose Commit Message**
    - **Title**: `type(scope): description` (`<= 50` chars, imperative mood, lowercase start, no `&`).
-   - **Body**: Max 5 bullets, each `<= 60` chars, starting with a capital letter. Focus on functional impact only.
+   - **Body**: Max 5 bullets, each `<= 60` chars, starting with a capital letter. Focus on functional impact only. Separate consecutive bullets with single newlines (no blank lines between bullets).
    - **Breaking Changes**: Append `!` before `:` and add `BREAKING CHANGE: <reason>` footer if schema or public structure breaks.
+   - **When running `git commit` directly**: Pass the title in one `-m` and the entire bullet list in a single multi-line `-m` (or via `git commit -F -`), never one `-m` per bullet.
 6. **Output Result**
    Return the commit message in a plain code block ready to copy (do not wrap in `git commit`).

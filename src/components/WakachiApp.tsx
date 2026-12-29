@@ -1206,6 +1206,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         key={entry.id}
                         entry={entry}
                         showSpacing={prefs.showSpacing}
+                        showPause={prefs.showPause}
                         showPronunciation={prefs.showPronunciation}
                         textScale={textScale}
                         speechSupported={speechSupported}
@@ -1430,6 +1431,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       <CustomEntryModal
         open={entryModal.open}
         editingEntry={entryModal.editing}
+        speechSupported={speechSupported}
+        activeSpeechKey={activeSpeechKey}
+        isOnline={isOnline}
         onClose={() => setEntryModal({ open: false, editing: null })}
         onSave={handleSaveCustomEntry}
       />
