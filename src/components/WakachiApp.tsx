@@ -16,6 +16,7 @@ import {
   GraduationCap,
   HardDrive,
   Hash,
+  Headphones,
   Info,
   MessageSquarePlus,
   Moon,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AboutModal } from '@/components/AboutModal';
+import { AUDIO_LOOP_OWNER_ID, AudioLoopBar } from '@/components/AudioLoopBar';
 import { BigTextModal } from '@/components/BigTextModal';
 import { CheatsheetModal } from '@/components/CheatsheetModal';
 import { CustomEntryModal } from '@/components/CustomEntryModal';
@@ -41,6 +43,7 @@ import { CustomEntryCard, SavedNotebookView } from '@/components/SavedNotebookVi
 import { ScenarioModal } from '@/components/ScenarioModal';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import type { AudioLoopItem } from '@/lib/audioLoop';
 import {
   clearBookmarks,
   EMPTY_BOOKMARKS,
@@ -90,6 +93,7 @@ import {
   isSpeechSupported,
   readInAppBrowserSnapshot,
   readSpeechStateSnapshot,
+  stopSpeech,
   subscribeSpeech,
 } from '@/lib/speech';
 import {
@@ -100,7 +104,12 @@ import {
 } from '@/lib/textScale';
 import { readThemeSnapshot, setThemeMode, subscribeTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { hasSwaps } from '@/lib/wakachi';
+import {
+  hasSwaps,
+  joinKoreanPronunciation,
+  joinSpacedJapanese,
+  joinSpeechJapanese,
+} from '@/lib/wakachi';
 import type { CategoryId, PhraseWithCategory, TripFilter, WakachiDataset } from '@/types/phrase';
 
 type AppMode = 'study' | 'search' | 'saved';
@@ -111,6 +120,7 @@ interface DisplayPreferences {
   showFurigana: boolean;
   showPronunciation: boolean;
   showGloss: boolean;
+  pronunciationFirst: boolean;
   essentialOnly: boolean;
 }
 
@@ -124,6 +134,7 @@ const DEFAULT_PREFS: DisplayPreferences = {
   showFurigana: true,
   showPronunciation: true,
   showGloss: false,
+  pronunciationFirst: false,
   essentialOnly: false,
 };
 
@@ -207,6 +218,7 @@ function readPrefsSnapshot(): DisplayPreferences {
       showFurigana: parsed.showFurigana ?? DEFAULT_PREFS.showFurigana,
       showPronunciation: parsed.showPronunciation ?? DEFAULT_PREFS.showPronunciation,
       showGloss: parsed.showGloss ?? DEFAULT_PREFS.showGloss,
+      pronunciationFirst: parsed.pronunciationFirst ?? DEFAULT_PREFS.pronunciationFirst,
       essentialOnly: parsed.essentialOnly ?? DEFAULT_PREFS.essentialOnly,
     };
     return cachedPrefsValue;
@@ -291,6 +303,11 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     title: string;
     items: QuizItem[];
   }>({ open: false, title: '', items: [] });
+  const [audioLoopConfig, setAudioLoopConfig] = useState<{
+    id: number;
+    title: string;
+    items: AudioLoopItem[];
+  } | null>(null);
   const [offlineModalOpen, setOfflineModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [scenarioModalOpen, setScenarioModalOpen] = useState(false);
@@ -425,6 +442,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       : 'all';
 
   const handleShowBigText = (phrase: PhraseWithCategory, swapIndex: number | null) => {
+    setAudioLoopConfig(null);
     setActiveBigText({ phrase, swapIndex });
   };
 
@@ -555,11 +573,30 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   function handleStartQuiz(title: string, items: QuizItem[]) {
     if (items.length === 0) return;
     setOpenPanel('none');
+    setAudioLoopConfig(null);
     setQuizConfig({ open: true, title, items });
   }
 
+  function handleStartAudioLoop(title: string, items: AudioLoopItem[]) {
+    if (items.length === 0) return;
+    setOpenPanel('none');
+    stopSpeech();
+    setAudioLoopConfig({ id: Date.now(), title, items });
+  }
+
+  function handleCloseAudioLoop() {
+    stopSpeech();
+    setAudioLoopConfig(null);
+  }
+
   function togglePref(key: keyof DisplayPreferences) {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+    setPrefs((prev) => {
+      const nextValue = !prev[key];
+      if (key === 'pronunciationFirst' && nextValue) {
+        return { ...prev, pronunciationFirst: true, showPronunciation: true };
+      }
+      return { ...prev, [key]: nextValue };
+    });
   }
 
   function handleSelectMode(nextMode: AppMode) {
@@ -621,9 +658,19 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           label="단어별 뜻"
           onClick={() => togglePref('showGloss')}
         />
+        <ToggleChip
+          active={prefs.pronunciationFirst}
+          label="발음 중심 보기"
+          onClick={() => togglePref('pronunciationFirst')}
+        />
       </div>
-      {(prefs.showSpacing || prefs.showPause || prefs.showPronunciation) && (
+      {(prefs.showSpacing || prefs.showPause || prefs.showPronunciation || prefs.pronunciationFirst) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
+          {prefs.pronunciationFirst && (
+            <span className="font-medium text-brand">
+              발음 중심: 한국어 발음을 크게 표시하고, 상자를 누르면 부분 발음을 들을 수 있습니다.
+            </span>
+          )}
           {prefs.showSpacing && (
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -661,7 +708,12 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   const hasActiveQuickFilter = prefs.essentialOnly || swapsOnly;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 pt-4 pb-24 sm:px-6 md:pt-6 md:pb-10">
+    <div
+      className={cn(
+        'mx-auto flex min-h-screen max-w-5xl flex-col px-4 pt-4 sm:px-6 md:pt-6',
+        audioLoopConfig ? 'pb-56 md:pb-36' : 'pb-24 md:pb-10'
+      )}
+    >
       <header className="mb-4 border-b border-neutral-200 pb-3 dark:border-neutral-800 md:mb-5">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
@@ -754,7 +806,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
 
             <button
               type="button"
-              onClick={() => setOfflineModalOpen(true)}
+              onClick={() => {
+                setAudioLoopConfig(null);
+                setOfflineModalOpen(true);
+              }}
               aria-label="오프라인 저장 관리"
               className={cn(
                 'inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors sm:h-10 sm:px-3 sm:text-sm',
@@ -798,7 +853,10 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
 
             <button
               type="button"
-              onClick={() => setAboutModalOpen(true)}
+              onClick={() => {
+                setAudioLoopConfig(null);
+                setAboutModalOpen(true);
+              }}
               aria-label="정보 및 라이선스"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-50 sm:h-10 sm:w-10"
             >
@@ -1014,6 +1072,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   type="button"
                   onClick={() => {
                     setOpenPanel('none');
+                    setAudioLoopConfig(null);
                     setScenarioModalOpen(true);
                   }}
                   className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
@@ -1025,6 +1084,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   type="button"
                   onClick={() => {
                     setOpenPanel('none');
+                    setAudioLoopConfig(null);
                     setCheatsheetModalOpen(true);
                   }}
                   className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
@@ -1032,6 +1092,29 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   <Hash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>숫자/가격표</span>
                 </button>
+                {speechSupported && studyPhrases.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleStartAudioLoop(
+                        activeCategory === 'all'
+                          ? '현재 학습 표현'
+                          : categoryLabelMap.get(activeCategory) ?? activeCategory,
+                        studyPhrases.map((phrase) => ({
+                          id: phrase.id,
+                          ko: phrase.ko,
+                          jpSpaced: joinSpacedJapanese(phrase.chunks),
+                          jpSpeech: joinSpeechJapanese(phrase.chunks),
+                          koPron: joinKoreanPronunciation(phrase.chunks),
+                        }))
+                      )
+                    }
+                    className="inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 sm:text-sm"
+                  >
+                    <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>연속 듣기</span>
+                  </button>
+                )}
                 {studyPhrases.length > 0 && (
                   <button
                     type="button"
@@ -1090,6 +1173,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     showFurigana={prefs.showFurigana}
                     showPronunciation={prefs.showPronunciation}
                     showGloss={prefs.showGloss}
+                    pronunciationFirst={prefs.pronunciationFirst}
                     isBookmarked={bookmarkSet.has(phrase.id)}
                     textScale={textScale}
                     speechSupported={speechSupported}
@@ -1214,6 +1298,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         showFurigana={prefs.showFurigana}
                         showPronunciation={prefs.showPronunciation}
                         showGloss={prefs.showGloss}
+                        pronunciationFirst={prefs.pronunciationFirst}
                         isBookmarked={bookmarkSet.has(phrase.id)}
                         textScale={textScale}
                         speechSupported={speechSupported}
@@ -1251,6 +1336,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         showPause={prefs.showPause}
                         showFurigana={prefs.showFurigana}
                         showPronunciation={prefs.showPronunciation}
+                        pronunciationFirst={prefs.pronunciationFirst}
                         textScale={textScale}
                         speechSupported={speechSupported}
                         activeSpeechKey={activeSpeechKey}
@@ -1278,6 +1364,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                           showFurigana={prefs.showFurigana}
                           showPronunciation={prefs.showPronunciation}
                           showGloss={prefs.showGloss}
+                          pronunciationFirst={prefs.pronunciationFirst}
                           textScale={textScale}
                           isBookmarked={bookmarkSet.has(phrase.id)}
                           speechSupported={speechSupported}
@@ -1354,6 +1441,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             showFurigana={prefs.showFurigana}
             showPronunciation={prefs.showPronunciation}
             showGloss={prefs.showGloss}
+            pronunciationFirst={prefs.pronunciationFirst}
             textScale={textScale}
             speechSupported={speechSupported}
             activeSpeechKey={activeSpeechKey}
@@ -1366,8 +1454,15 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             onClearBookmarks={clearBookmarks}
             onShowBigText={handleShowBigText}
             onStartQuiz={handleStartQuiz}
-            onOpenAddEntry={() => setEntryModal({ open: true, editing: null })}
-            onEditEntry={(entry) => setEntryModal({ open: true, editing: entry })}
+            onStartAudioLoop={handleStartAudioLoop}
+            onOpenAddEntry={() => {
+              setAudioLoopConfig(null);
+              setEntryModal({ open: true, editing: null });
+            }}
+            onEditEntry={(entry) => {
+              setAudioLoopConfig(null);
+              setEntryModal({ open: true, editing: entry });
+            }}
             onDeleteEntry={deleteCustomEntry}
             onImportBackupText={handleImportBackupText}
             onResetTripFilter={() => setTripFilter('all')}
@@ -1440,6 +1535,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         showFurigana={prefs.showFurigana}
         showPronunciation={prefs.showPronunciation}
         showGloss={prefs.showGloss}
+        pronunciationFirst={prefs.pronunciationFirst}
         textScale={textScale}
         bookmarkSet={bookmarkSet}
         speechSupported={speechSupported}
@@ -1489,6 +1585,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         showSpacing={prefs.showSpacing}
         showFurigana={prefs.showFurigana}
         showPronunciation={prefs.showPronunciation}
+        pronunciationFirst={prefs.pronunciationFirst}
         textScale={textScale}
         speechSupported={speechSupported}
         activeSpeechKey={activeSpeechKey}
@@ -1581,7 +1678,21 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         </div>
       </nav>
 
+      {audioLoopConfig && (
+        <AudioLoopBar
+          key={audioLoopConfig.id}
+          title={audioLoopConfig.title}
+          items={audioLoopConfig.items}
+          pronunciationFirst={prefs.pronunciationFirst}
+          speechError={
+            speechState.errorOwner === AUDIO_LOOP_OWNER_ID ? speechState.errorMessage : null
+          }
+          onClose={handleCloseAudioLoop}
+        />
+      )}
+
       {showBackToTop &&
+        !audioLoopConfig &&
         !activeBigText &&
         !offlineModalOpen &&
         !aboutModalOpen &&

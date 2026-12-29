@@ -4,6 +4,13 @@ import type { Chunk, Phrase } from '@/types/phrase';
 const KANJI_PATTERN = /[\u4e00-\u9faf\u3400-\u4dbf々]/;
 
 /**
+ * Returns the text to feed into TTS for a single chunk, preferring speechText over jp.
+ */
+export function getChunkSpeechText(chunk: Pick<Chunk, 'jp' | 'speechText'>): string {
+  return chunk.speechText ?? chunk.jp;
+}
+
+/**
  * Joins chunk Japanese text without spaces (standard Japanese orthography).
  */
 export function joinPlainJapanese(chunks: Chunk[]): string {

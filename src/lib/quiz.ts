@@ -7,7 +7,11 @@ import {
 } from '@/lib/wakachi';
 import type { Chunk, PhraseWithCategory } from '@/types/phrase';
 
-export type QuizMode = 'flashcard' | 'choice-ko-to-jp' | 'choice-jp-to-ko';
+export type QuizMode =
+  | 'flashcard'
+  | 'choice-listen-to-ko'
+  | 'choice-ko-to-jp'
+  | 'choice-jp-to-ko';
 
 export interface QuizItem {
   id: string;

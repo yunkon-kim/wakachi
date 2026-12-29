@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Chunk, Phrase } from '@/types/phrase';
 import {
   findSwappableChunkIndex,
+  getChunkSpeechText,
   hasSwaps,
   joinKoreanPronunciation,
   joinPlainJapanese,
@@ -57,6 +58,11 @@ describe('wakachi helpers', () => {
         { jp: '確認します。', kana: 'かくにんします。', koPron: '카쿠닌시마스' },
       ])
     ).toBe('恐れ入りますが、確認します。');
+  });
+
+  it('prefers chunk speechText over jp when generating single-chunk speech', () => {
+    expect(getChunkSpeechText({ jp: '払います。', speechText: 'はらいます。' })).toBe('はらいます。');
+    expect(getChunkSpeechText({ jp: 'お水を' })).toBe('お水を');
   });
 
   it('enables furigana only for chunks containing kanji with distinct kana reading', () => {
