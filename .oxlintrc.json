@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react"],
+  "jsPlugins": ["@shadcn/lint"],
+  "ignorePatterns": [".next/**", "out/**", "src/data/generated/**", "public/**"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "shadcn/no-arbitrary-values": [
+      "error",
+      {
+        "allow": [
+          "z-*",
+          "max-w-*",
+          "max-h-*",
+          "w-*",
+          "min-w-*",
+          "min-h-*",
+          "h-*",
+          "top-*",
+          "bottom-*",
+          "left-*",
+          "right-*",
+          "inset-*",
+          "flex-*",
+          "grid-cols-*",
+          "content-*"
+        ],
+        "message": "Arbitrary font sizes and raw custom values are not allowed. Use Wakachi Tailwind scale and theme tokens."
+      }
+    ],
+    "shadcn/no-raw-colors": [
+      "error",
+      {
+        "deny": [
+          "*indigo*",
+          "*blue*",
+          "*sky*",
+          "*cyan*",
+          "*teal*",
+          "*violet*",
+          "*purple*",
+          "*fuchsia*",
+          "*pink*",
+          "*rose*",
+          "*lime*",
+          "*yellow*",
+          "*orange*"
+        ],
+        "message": "Wakachi uses a minimalist IDE monochrome palette (neutral/white/black) with subtle emerald, amber, and red semantic accents only."
+      }
+    ],
+    "shadcn/no-unknown-classes": "error"
+  }
+}

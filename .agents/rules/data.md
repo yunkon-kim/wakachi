@@ -1,0 +1,40 @@
+---
+trigger: glob
+globs: "data/**"
+description: Guidelines for curating and validating Wakachi Japanese phrase datasets under data/ (CC BY-NC-ND 4.0).
+---
+
+# Wakachi Phrase Data Guidelines
+
+Content inside `data/` is licensed separately under **CC BY-NC-ND 4.0**. Follow these rules for every edit.
+
+## Wakachigaki Chunking Rules (Bunsetsu / 文節)
+
+1. **Bunsetsu Unit (1 independent word + attached particles/auxiliaries)**: Keep particles (`は`, `を`, `に`, `で`, `の`, `が`, `へ`, `と`, `から`, `まで`, `だけ`) AND copulas/verbal suffixes (`です`, `ですか`, `でした`, `ます`, `ません`, `ました`, `たいです`) attached to the word they modify (e.g., `二人です。`, `どこですか？`, `わかりません。`, `大丈夫です。`, `だけです。`). Never split `です` or `ません` into a standalone chunk.
+2. **Suru-verbs and Humble `お/ご...する`**: Keep single suru-verbs together (e.g., `失礼しました。`, `お願いします。`, `お願いできますか？`, `チャージしたいです。`, `試着しても`, `お送りします。`, `ご連絡いたします。`, `お会計できますか？`).
+3. **Compound Nouns and Set Expressions**: Keep single compounds and set phrases together (e.g., `ポイントカードを`, `コインロッカーは`, `免税カウンターは`, `手荷物受取所は`, `もう一度`, `もうひとつ`, `ごちそうさまでした。`).
+4. **Auxiliary Verbs (`補助動詞`)**: Split naturally at auxiliary verb boundaries (e.g., `待って | ください。`, `話して | いただけますか？`, `撮って | もらえますか？`, `されて | いますか？`, `ありがとう | ございます。`).
+5. **Speaking Breath Pauses (`pauseAfter`)**: Set `pauseAfter: true` on a non-final chunk only where a native speaker naturally takes a brief breath pause (e.g., after a topic `は`, introductory clause like `恐れ入りますが、`, `本日は`, `確認のうえ、`, or multi-clause boundary). Never set `pauseAfter: true` on the last chunk.
+6. **Pure Kana Reading and Concatenation Integrity**: `chunk.kana` must contain zero kanji characters (enforced by `scripts/validate-data.mjs`). Joining every `chunk.jp` with `""` must produce standard unspaced Japanese with proper punctuation (`。`, `？`).
+
+## Field Quality Standards
+
+- `id`: Globally unique semantic slug matching `^[a-z0-9]+(-[a-z0-9]+)*$`, prefixed by category (e.g., `biz-`, `rest-`, `trans-`, `shop-`, `hotel-`, `airport-`, `emerg-`).
+- `kana`: Full hiragana/katakana reading for the chunk. `<ruby>` furigana is displayed automatically only when kanji is present.
+- `koPron`: Natural, beginner-friendly Korean pronunciation guide matching the chunk.
+- `gloss`: Concise Korean meaning of that chunk so learners understand why it splits there.
+- `tip`: Practical, concise travel or business etiquette tip in Korean.
+- `keywords`: Unique Korean/Japanese synonyms for Search Mode (include common business/casual terms).
+- `tripTypes`: Non-empty unique array of `casual` and/or `business`.
+- `politeness`: Use `formal` for business Keigo, `polite` for standard `です/ます`, `casual` for informal speech.
+- `addedAt`: Date in `YYYY-MM-DD` format.
+- `role` (optional): Use `listen` for phrases local staff/partners ask you, or omit/`speak` for phrases you say.
+- Punctuation: Never use middle dot (`U+00B7`) or em-dash (`U+2014`) in any field (enforced by `scripts/validate-data.mjs`). Use `/`, `,`, `:`, `-`, or natural conjunctions instead.
+
+## Verification
+
+Always validate and rebuild generated datasets after modifying `data/`:
+
+```bash
+npm run validate:data && npm run build:data
+```

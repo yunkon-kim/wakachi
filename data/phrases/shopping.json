@@ -1,0 +1,169 @@
+{
+  "$schema": "../schema.json",
+  "category": "shopping",
+  "phrases": [
+    {
+      "id": "shop-how-much",
+      "situation": "가격 문의",
+      "ko": "이것은 얼마인가요?",
+      "chunks": [
+        { "jp": "これは", "kana": "これは", "koPron": "코레와", "gloss": "이것은" },
+        { "jp": "いくらですか？", "kana": "いくらですか？", "koPron": "이쿠라데스카", "gloss": "얼마인가요?" }
+      ],
+      "tip": "일본 매장은 세금 별도(税抜)와 세금 포함(税込) 가격을 구분해 적는 경우가 있으니 계산 전 총액을 확인하세요.",
+      "keywords": ["가격", "얼마", "쇼핑", "금액", "세금", "いくら"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-pay-by-card",
+      "situation": "결제하기",
+      "ko": "카드로 결제할 수 있나요?",
+      "chunks": [
+        { "jp": "カードで", "kana": "かーどで", "koPron": "카도데", "gloss": "카드로" },
+        { "jp": "払えますか？", "kana": "はらえますか？", "koPron": "하라에마스카", "gloss": "낼 수 있나요?" }
+      ],
+      "tip": "소규모 가게나 전통 노점은 현금만 받는 곳이 아직 많으므로 계산 전 미리 확인하면 안전합니다.",
+      "keywords": ["카드", "신용카드", "결제", "지불", "현금", "カード"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-tax-free",
+      "situation": "면세/결제",
+      "ko": "면세 처리가 되나요?",
+      "chunks": [
+        { "jp": "免税は", "kana": "めんぜいは", "koPron": "멘제이와", "gloss": "면세는" },
+        { "jp": "できますか？", "kana": "できますか？", "koPron": "데키마스카", "gloss": "가능한가요?" }
+      ],
+      "tip": "면세(Tax-free)를 받으려면 여권 원본이 반드시 필요하며, 일반 계산대가 아닌 전용 면세 카운터로 안내받는 경우가 많습니다.",
+      "keywords": ["면세", "택스프리", "tax free", "여권", "환급", "결제", "免税"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-no-bag",
+      "situation": "결제/포장",
+      "ko": "봉투는 괜찮습니다.",
+      "chunks": [
+        { "jp": "袋は", "kana": "ふくろは", "koPron": "후쿠로와", "gloss": "봉투는" },
+        { "jp": "大丈夫です。", "kana": "だいじょうぶです。", "koPron": "다이조부데스", "gloss": "괜찮습니다" }
+      ],
+      "tip": "편의점이나 드럭스토어에서 유료 봉투가 필요 없을 때 쓰는 자연스러운 거절 표현입니다. 반대로 필요하면 袋を ください(후쿠로오 쿠다사이)라고 하세요.",
+      "keywords": ["봉투", "비닐봉투", "쇼핑백", "괜찮습니다", "안주셔도", "편의점", "袋"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-just-looking",
+      "situation": "매장 응대",
+      "ko": "잠깐 구경만 하고 있습니다.",
+      "chunks": [
+        { "jp": "見ている", "kana": "みている", "koPron": "미테이루", "gloss": "보고 있는" },
+        { "jp": "だけです。", "kana": "だけです。", "koPron": "다케데스", "gloss": "뿐입니다" }
+      ],
+      "tip": "옷 가게나 잡화점에서 직원이 먼저 말을 걸어 부담스러울 때 웃으며 편하게 쓰는 표현입니다.",
+      "keywords": ["구경", "둘러보기", "혼자", "쇼핑", "미테이루", "見てる"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-try-on",
+      "situation": "의류/시착",
+      "ko": "입어 봐도 될까요?",
+      "chunks": [
+        { "jp": "試着しても", "kana": "しちゃくしても", "koPron": "시차쿠시테모", "gloss": "입어 봐도" },
+        { "jp": "いいですか？", "kana": "いいですか？", "koPron": "이데스카", "gloss": "될까요?" }
+      ],
+      "tip": "피팅룸에 들어가기 전 신발을 벗는 매장이 많고, 얼굴 커버를 건네주는 경우도 있으니 안내를 따라 주세요.",
+      "keywords": ["시착", "입어봐도", "피팅룸", "옷", "쇼핑", "試着"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-other-size",
+      "situation": "사이즈/재고",
+      "ko": "다른 사이즈가 있나요?",
+      "chunks": [
+        { "jp": "他の", "kana": "ほかの", "koPron": "호카노", "gloss": "다른" },
+        { "jp": "サイズは", "kana": "さいずは", "koPron": "사이즈와", "gloss": "사이즈는", "pauseAfter": true },
+        { "jp": "ありますか？", "kana": "ありますか？", "koPron": "아리마스카", "gloss": "있나요?" }
+      ],
+      "tip": "다른 색상을 찾을 때는 サイズ(사이즈) 대신 色(이로)로 바꿔 말하면 됩니다.",
+      "keywords": ["사이즈", "크기", "다른색", "재고", "옷", "サイズ"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-gift-wrap",
+      "situation": "결제/포장",
+      "ko": "선물 포장해 주실 수 있나요?",
+      "chunks": [
+        { "jp": "プレゼント用に", "kana": "ぷれぜんとように", "koPron": "푸레젠토요니", "gloss": "선물용으로", "pauseAfter": true },
+        { "jp": "包んで", "kana": "つつんで", "koPron": "츠츤데", "gloss": "포장해" },
+        { "jp": "いただけますか？", "kana": "いただけますか？", "koPron": "이타다케마스카", "gloss": "주실 수 있을까요?" }
+      ],
+      "tip": "출장 복귀 전 동료 선물이나 백화점 기념품을 살 때 유용합니다. 무료 포장 외에 유료 선물 상자를 고르게 하기도 합니다.",
+      "keywords": ["선물", "포장", "기념품", "오미야게", "쇼핑", "プレゼント"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-pay-ic-card",
+      "situation": "결제하기",
+      "ko": "교통카드로 결제할게요.",
+      "chunks": [
+        { "jp": "ICカードで", "kana": "あいしーかーどで", "koPron": "아이시카도데", "gloss": "IC카드로" },
+        { "jp": "払います。", "kana": "はらいます。", "koPron": "하라이마스", "gloss": "내겠습니다" }
+      ],
+      "tip": "편의점, 자판기, 카페 등에서 스이카(Suica)나 파스모(PASMO)로 결제할 때 바로 말합니다.",
+      "keywords": ["교통카드", "스이카", "파스모", "결제", "IC카드", "편의점", "払います"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-new-item",
+      "situation": "상품 문의",
+      "ko": "새 상품으로 주실 수 있나요?",
+      "chunks": [
+        { "jp": "新しい", "kana": "あたらしい", "koPron": "아타라시", "gloss": "새로운" },
+        { "jp": "ものを", "kana": "ものを", "koPron": "모노오", "gloss": "상품을", "pauseAfter": true },
+        { "jp": "いただけますか？", "kana": "いただけますか？", "koPron": "이타다케마스카", "gloss": "주실 수 있을까요?" }
+      ],
+      "tip": "진열된 마지막 상품 대신 창고에 있는 새 재고가 있는지 확인할 때 유용합니다.",
+      "keywords": ["새상품", "재고", "쇼핑", "교환", "아타라시", "新しい"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

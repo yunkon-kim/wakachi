@@ -1,0 +1,138 @@
+{
+  "$schema": "../schema.json",
+  "category": "emergency",
+  "phrases": [
+    {
+      "id": "emerg-lost-passport",
+      "situation": "분실/긴급",
+      "ko": "여권을 잃어버렸습니다.",
+      "chunks": [
+        { "jp": "パスポートを", "kana": "ぱすぽーとを", "koPron": "파스포토오", "gloss": "여권을" },
+        { "jp": "なくしました。", "kana": "なくしました。", "koPron": "나쿠시마시타", "gloss": "잃어버렸습니다" }
+      ],
+      "tip": "가까운 파출소(交番, 코반)나 경찰서에서 분실 증명서를 발급받은 뒤 주일 한국 대사관이나 영사관에 연락해 임시여권을 신청하세요.",
+      "keywords": ["여권", "분실", "잃어버렸", "긴급", "경찰", "파출소", "대사관"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-lost-wallet",
+      "situation": "분실/긴급",
+      "ko": "지갑을 잃어버렸습니다.",
+      "chunks": [
+        { "jp": "財布を", "kana": "さいふを", "koPron": "사이후오", "gloss": "지갑을" },
+        { "jp": "なくしました。", "kana": "なくしました。", "koPron": "나쿠시마시타", "gloss": "잃어버렸습니다" }
+      ],
+      "tip": "먼저 카드 앱에서 분실 정지를 진행하고, 마지막으로 방문한 가게나 역 분실물 센터(遺失物センター) 및 가까운 파출소에 신고하세요.",
+      "keywords": ["지갑", "분실", "잃어버렸", "긴급", "파출소", "경찰", "財布"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-help-please",
+      "situation": "도움 요청",
+      "ko": "도와주세요.",
+      "chunks": [
+        { "jp": "助けて", "kana": "たすけて", "koPron": "타스케테", "gloss": "도와" },
+        { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
+      ],
+      "tip": "위급 상황에서는 경찰 110, 구급/소방 119로 전화합니다. 번역 앱이나 본 화면을 주변 사람에게 바로 보여 주세요.",
+      "keywords": ["도움", "도와주세요", "긴급", "경찰", "구급차", "위험", "助けて"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-pharmacy-headache",
+      "situation": "약국/건강",
+      "ko": "두통약이 있나요?",
+      "chunks": [
+        { "jp": "頭痛薬は", "kana": "ずつうやくは", "koPron": "즈츠야쿠와", "gloss": "두통약은" },
+        { "jp": "ありますか？", "kana": "ありますか？", "koPron": "아리마스카", "gloss": "있나요?" }
+      ],
+      "tip": "감기약은 風邪薬(카제구스리), 소화제는 胃薬(이구스리)로 바꿔 물어보세요. 드럭스토어 약국 코너에 보여 주면 빠릅니다.",
+      "keywords": ["약국", "두통약", "감기약", "소화제", "병원", "아파요", "頭痛薬"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-not-feeling-well",
+      "situation": "약국/건강",
+      "ko": "몸 상태가 좋지 않습니다.",
+      "chunks": [
+        { "jp": "体調が", "kana": "たいちょうが", "koPron": "타이초가", "gloss": "몸 상태가" },
+        { "jp": "よく", "kana": "よく", "koPron": "요쿠", "gloss": "좋지" },
+        { "jp": "ありません。", "kana": "ありません。", "koPron": "아리마센", "gloss": "않습니다" }
+      ],
+      "tip": "호텔 프런트나 출장지 담당자에게 컨디션 이상을 알리고 가까운 병원을 안내받을 때 사용합니다.",
+      "keywords": ["몸상태", "컨디션", "아파요", "병원", "휴식", "긴급", "体調"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-call-ambulance",
+      "situation": "응급 상황",
+      "ko": "구급차를 불러 주세요.",
+      "chunks": [
+        { "jp": "救急車を", "kana": "きゅうきゅうしゃを", "koPron": "큐큐샤오", "gloss": "구급차를" },
+        { "jp": "呼んで", "kana": "よんで", "koPron": "욘데", "gloss": "불러" },
+        { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
+      ],
+      "tip": "일본 응급 구급 번호는 119입니다. 직접 통화가 어렵다면 큰 글씨 모드로 주변 직원이나 행인에게 즉시 보여 주세요.",
+      "keywords": ["구급차", "119", "응급", "병원", "위급", "救急車"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-lost-way",
+      "situation": "길 찾기/도움",
+      "ko": "길을 잃었습니다.",
+      "chunks": [
+        { "jp": "道に", "kana": "みちに", "koPron": "미치니", "gloss": "길에서" },
+        { "jp": "迷いました。", "kana": "まよいました。", "koPron": "마요이마시타", "gloss": "헤맸습니다" }
+      ],
+      "tip": "지도 앱의 목적지 화면을 함께 보여 주면 역무원이나 행인이 방향을 알려 주기 쉽습니다.",
+      "keywords": ["길잃음", "헤맴", "도움", "길찾기", "파출소", "迷いました"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "emerg-korean-speaker",
+      "situation": "소통/도움",
+      "ko": "한국어를 할 수 있는 분이 계신가요?",
+      "chunks": [
+        { "jp": "韓国語が", "kana": "かんこくごが", "koPron": "칸코쿠고가", "gloss": "한국어를" },
+        { "jp": "話せる", "kana": "はなせる", "koPron": "하나세루", "gloss": "말할 수 있는" },
+        { "jp": "方は", "kana": "かたは", "koPron": "카타와", "gloss": "분은", "pauseAfter": true },
+        { "jp": "いますか？", "kana": "いますか？", "koPron": "이마스카", "gloss": "계신가요?" }
+      ],
+      "tip": "영어를 할 수 있는 분을 찾을 때는 첫 청크를 英語が(에이고가)로 바꿔 사용하세요.",
+      "keywords": ["한국어", "통역", "도움", "긴급", "소통", "韓国語"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

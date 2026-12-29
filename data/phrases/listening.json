@@ -1,0 +1,177 @@
+{
+  "$schema": "../schema.json",
+  "category": "listening",
+  "phrases": [
+    {
+      "id": "listen-eat-in-or-out",
+      "situation": "카페/식당 질문",
+      "ko": "매장에서 드시고 가시나요?",
+      "chunks": [
+        { "jp": "店内で", "kana": "てんないで", "koPron": "텐나이데", "gloss": "매장 안에서", "pauseAfter": true },
+        { "jp": "お召し上がりですか？", "kana": "おめしあがりですか？", "koPron": "오메시아가리데스카", "gloss": "드시나요?" }
+      ],
+      "tip": "먹고 갈 때는 はい(하이, 네) 또는 ここで(코코데, 여기서), 포장할 때는 持ち帰りで(모치카에리데)라고 답하면 됩니다.",
+      "keywords": ["듣기", "직원", "매장", "포장", "카페", "텐나이", "店内"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-need-bag",
+      "situation": "편의점/쇼핑 질문",
+      "ko": "봉투는 필요하신가요?",
+      "chunks": [
+        { "jp": "袋は", "kana": "ふくろは", "koPron": "후쿠로와", "gloss": "봉투는" },
+        { "jp": "ご利用ですか？", "kana": "ごりようですか？", "koPron": "고리요데스카", "gloss": "이용하시나요?" }
+      ],
+      "tip": "필요하면 はい, お願いします(네, 부탁합니다), 필요 없으면 大丈夫です(다이조부데스, 괜찮습니다)라고 답하세요.",
+      "keywords": ["듣기", "직원", "봉투", "비닐봉투", "편의점", "쇼핑", "袋"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-warm-up",
+      "situation": "편의점 질문",
+      "ko": "따뜻하게 데워 드릴까요?",
+      "chunks": [
+        { "jp": "温めますか？", "kana": "あたためますか？", "koPron": "아타타메마스카", "gloss": "데워 드릴까요?" }
+      ],
+      "tip": "도시락이나 삼각김밥 계산 시 자주 듣습니다. 데울 때는 お願いします(오네가이시마스), 그냥 가져갈 때는 大丈夫です(괜찮습니다)라고 하세요.",
+      "keywords": ["듣기", "직원", "편의점", "데워", "전자레인지", "도시락", "温め"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-point-card",
+      "situation": "계산대 질문",
+      "ko": "포인트 카드는 있으신가요?",
+      "chunks": [
+        { "jp": "ポイントカードを", "kana": "ぽいんとかーどを", "koPron": "포인토카도오", "gloss": "포인트 카드를", "pauseAfter": true },
+        { "jp": "お持ちですか？", "kana": "おもちですか？", "koPron": "오모치데스카", "gloss": "가지고 계신가요?" }
+      ],
+      "tip": "대부분의 여행객은 카드가 없으므로 ないです(나이데스, 없습니다) 또는 大丈夫です(괜찮습니다)라고 짧게 답하면 됩니다.",
+      "keywords": ["듣기", "직원", "포인트", "카드", "적립", "계산", "ポイント"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-how-many-people",
+      "situation": "식당 입장 질문",
+      "ko": "몇 분이신가요?",
+      "chunks": [
+        { "jp": "何名様ですか？", "kana": "なんめいさまですか？", "koPron": "난메이사마데스카", "gloss": "몇 분이신가요?" }
+      ],
+      "tip": "손가락과 함께 1명은 一人(히토리), 2명은 二人(후타리), 3명은 三人(산닌) 뒤에 です를 붙여 답하세요.",
+      "keywords": ["듣기", "직원", "식당", "몇명", "인원", "난메이사마", "何名"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-payment-method",
+      "situation": "결제 질문",
+      "ko": "결제는 어떻게 하시겠어요?",
+      "chunks": [
+        { "jp": "お支払いは", "kana": "おしはらいは", "koPron": "오시하라이와", "gloss": "결제는", "pauseAfter": true },
+        { "jp": "いかが", "kana": "いかが", "koPron": "이카가", "gloss": "어떻게" },
+        { "jp": "なさいますか？", "kana": "なさいますか？", "koPron": "나사이마스카", "gloss": "하시겠어요?" }
+      ],
+      "tip": "카드는 カードで(카도데), 현금은 現金で(겐킨데), 교통카드는 Suicaで(스이카데)처럼 수단 뒤에 で를 붙이면 됩니다.",
+      "keywords": ["듣기", "직원", "결제", "지불", "카드", "현금", "支払い"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-have-reservation",
+      "situation": "식당/호텔 질문",
+      "ko": "예약하셨나요?",
+      "chunks": [
+        { "jp": "ご予約は", "kana": "ごよやくは", "koPron": "고요야쿠와", "gloss": "예약은", "pauseAfter": true },
+        { "jp": "されて", "kana": "されて", "koPron": "사레테", "gloss": "하고" },
+        { "jp": "いますか？", "kana": "いますか？", "koPron": "이마스카", "gloss": "계신가요?" }
+      ],
+      "tip": "예약했다면 はい, ○○です(네, 이름입니다), 예약 없이 방문했다면 いいえ, していません(아니요, 안 했습니다)라고 답하세요.",
+      "keywords": ["듣기", "직원", "예약", "호텔", "식당", "요야쿠", "予約"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-wait-a-moment",
+      "situation": "안내/대기",
+      "ko": "잠시만 기다려 주세요.",
+      "chunks": [
+        { "jp": "少々", "kana": "しょうしょう", "koPron": "쇼쇼", "gloss": "잠시" },
+        { "jp": "お待ち", "kana": "おまち", "koPron": "오마치", "gloss": "기다려" },
+        { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
+      ],
+      "tip": "호텔, 식당, 비즈니스 리셉션에서 담당자를 부르거나 확인할 때 자주 듣는 정중한 안내입니다. 가볍게 はい(네)라고 답하면 됩니다.",
+      "keywords": ["듣기", "직원", "대기", "기다려", "쇼쇼오마치", "少々"],
+      "politeness": "formal",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-your-name",
+      "situation": "접수/예약 질문",
+      "ko": "성함을 알려 주시겠어요?",
+      "chunks": [
+        { "jp": "お名前を", "kana": "おなまえを", "koPron": "오나마에오", "gloss": "성함을", "pauseAfter": true },
+        { "jp": "お願いできますか？", "kana": "おねがいできますか？", "koPron": "오네가이데키마스카", "gloss": "알려 주실 수 있나요?" }
+      ],
+      "tip": "웨이팅 리스트나 출장 방문 접수 시 듣는 말입니다. 본인 성 뒤에 です(예: キムです, 키무데스)라고 답하세요.",
+      "keywords": ["듣기", "직원", "이름", "성함", "웨이팅", "접수", "名前"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-need-receipt",
+      "situation": "계산대 질문",
+      "ko": "영수증은 필요하신가요?",
+      "chunks": [
+        { "jp": "レシートは", "kana": "れしーとは", "koPron": "레시토와", "gloss": "영수증은" },
+        { "jp": "いりますか？", "kana": "いりますか？", "koPron": "이리마스카", "gloss": "필요하신가요?" }
+      ],
+      "tip": "필요하면 はい(네), 필요 없으면 大丈夫です(괜찮습니다)라고 하세요. 회사 경비 정산용 공식 영수증이 필요하면 領収書を お願いします라고 요청하세요.",
+      "keywords": ["듣기", "직원", "영수증", "레시토", "경비", "계산", "レシート"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

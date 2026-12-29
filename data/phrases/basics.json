@@ -1,0 +1,164 @@
+{
+  "$schema": "../schema.json",
+  "category": "basics",
+  "phrases": [
+    {
+      "id": "basics-excuse-me",
+      "situation": "호출/사과",
+      "ko": "실례합니다. / 저기요.",
+      "chunks": [
+        { "jp": "すみません。", "kana": "すみません。", "koPron": "스미마센", "gloss": "실례합니다 / 죄송합니다" }
+      ],
+      "tip": "직원을 부르거나 길을 물을 때, 가벼운 사과나 감사 표현까지 폭넓게 쓰이는 가장 필수적인 말입니다.",
+      "keywords": ["실례", "저기요", "죄송", "기본", "호출", "스미마센", "すみません"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-thank-you",
+      "situation": "감사 인사",
+      "ko": "감사합니다.",
+      "chunks": [
+        { "jp": "ありがとう", "kana": "ありがとう", "koPron": "아리가토", "gloss": "감사" },
+        { "jp": "ございます。", "kana": "ございます。", "koPron": "고자이마스", "gloss": "정중 표현" }
+      ],
+      "tip": "가게를 나올 때, 안내를 받았을 때 등 가장 자주 쓰이는 인사입니다. 지난 일에 감사할 때는 뒤에 ました(마시타)를 붙입니다.",
+      "keywords": ["감사", "고맙습니다", "고마워", "아리가토", "인사", "ありがとう"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-excuse-past",
+      "situation": "격식 사과/인사",
+      "ko": "실례했습니다.",
+      "chunks": [
+        { "jp": "失礼しました。", "kana": "しつれいしました。", "koPron": "시츠레이시마시타", "gloss": "실례했습니다" }
+      ],
+      "tip": "회의실을 나가거나 전화를 끊을 때, 비즈니스 자리에서 すみません보다 격식 있게 쓸 수 있는 표현입니다.",
+      "keywords": ["실례", "인사", "회의", "비즈니스", "전화", "사과", "失礼"],
+      "politeness": "formal",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-yes-please",
+      "situation": "긍정/수락",
+      "ko": "네, 부탁드립니다.",
+      "chunks": [
+        { "jp": "はい、", "kana": "はい、", "koPron": "하이", "gloss": "네", "pauseAfter": true },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "직원이 제안하거나 물어본 내용을 긍정하며 정중하게 요청할 때 어디서나 통하는 만능 대답입니다.",
+      "keywords": ["네", "좋아요", "부탁", "수락", "긍정", "오네가이시마스", "お願いします"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-no-thanks",
+      "situation": "거절/사양",
+      "ko": "괜찮습니다.",
+      "chunks": [
+        { "jp": "大丈夫です。", "kana": "だいじょうぶです。", "koPron": "다이조부데스", "gloss": "괜찮습니다" }
+      ],
+      "tip": "봉투, 영수증, 추가 주문을 부드럽게 사양할 때 가장 자연스럽습니다. 손사래와 함께 웃으며 말하면 오해가 없습니다.",
+      "keywords": ["괜찮습니다", "아니요", "거절", "사양", "다이조부", "大丈夫"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-wait-a-moment",
+      "situation": "잠시 대기",
+      "ko": "잠시만 기다려 주세요.",
+      "chunks": [
+        { "jp": "少し", "kana": "すこし", "koPron": "스코시", "gloss": "조금" },
+        { "jp": "待って", "kana": "まって", "koPron": "맛테", "gloss": "기다려" },
+        { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
+      ],
+      "tip": "지갑이나 예약 화면을 꺼낼 때 유용합니다. 더 공손하게는 少々 お待ち ください(쇼쇼 오마치 쿠다사이)라고 말합니다.",
+      "keywords": ["잠시만", "잠깐", "기다려", "대기", "시간", "待って"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-dont-understand",
+      "situation": "소통/확인",
+      "ko": "잘 이해하지 못했습니다.",
+      "chunks": [
+        { "jp": "よく", "kana": "よく", "koPron": "요쿠", "gloss": "잘" },
+        { "jp": "わかりません。", "kana": "わかりません。", "koPron": "와카리마센", "gloss": "모릅니다" }
+      ],
+      "tip": "상대방의 말이 빠르거나 어려울 때 바로 쓰는 안전 표현입니다. 앞에 すみません(죄송합니다)을 붙이면 더 부드럽습니다.",
+      "keywords": ["모르겠", "이해", "몰라요", "와카리마센", "소통", "わかりません"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-one-more-time",
+      "situation": "재요청",
+      "ko": "다시 한 번 부탁드립니다.",
+      "chunks": [
+        { "jp": "もう一度", "kana": "もういちど", "koPron": "모이치도", "gloss": "다시 한 번", "pauseAfter": true },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "안내나 질문을 놓쳤을 때 다시 들으려는 의사를 정중하게 전합니다. 천천히 말해 달라는 요청과 함께 쓰면 좋습니다.",
+      "keywords": ["다시", "한번", "반복", "재요청", "모이치도", "もう一度"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-good-meal",
+      "situation": "식사 후 인사",
+      "ko": "잘 먹었습니다.",
+      "chunks": [
+        { "jp": "ごちそうさまでした。", "kana": "ごちそうさまでした。", "koPron": "고치소사마데시타", "gloss": "잘 먹었습니다" }
+      ],
+      "tip": "식당을 나올 때나 거래처 식사를 마친 뒤 건네면 매우 좋은 인상을 남깁니다.",
+      "keywords": ["잘먹었습니다", "식사", "인사", "감사", "고치소사마", "ごちそうさま"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-29"
+    },
+    {
+      "id": "basics-take-photo",
+      "situation": "부탁/여행",
+      "ko": "사진 한 장 찍어 주실 수 있나요?",
+      "chunks": [
+        { "jp": "写真を", "kana": "しゃしんを", "koPron": "샤신오", "gloss": "사진을" },
+        { "jp": "撮って", "kana": "とって", "koPron": "톳테", "gloss": "찍어" },
+        { "jp": "もらえますか？", "kana": "もらえますか？", "koPron": "모라에마스카", "gloss": "주실 수 있나요?" }
+      ],
+      "tip": "카메라나 스마트폰 화면을 준비한 상태에서 すみません과 함께 부탁하면 대부분 기꺼이 찍어 줍니다.",
+      "keywords": ["사진", "찍어", "부탁", "관광", "여행", "샤신", "写真"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual"],
+      "addedAt": "2026-12-29"
+    }
+  ]
+}

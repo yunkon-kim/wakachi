@@ -1,0 +1,53 @@
+name: 표현 추가 요청 (Phrase Request)
+description: Wakachi에 추가되었으면 하는 여행 및 비즈니스 일본어 표현을 제보해 주세요.
+title: "[표현 요청] "
+labels: ["phrase-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        검색했지만 찾지 못했거나 여행/출장에서 자주 쓰는 표현을 남겨 주세요.
+        검수 후 `data/phrases/*.json` 데이터셋에 반영됩니다.
+  - type: input
+    id: phrase
+    attributes:
+      label: 필요한 표현 (한국어)
+      description: 찾고 싶었던 표현이나 검색어를 입력해 주세요.
+      placeholder: "예: 와이파이 비밀번호가 무엇인가요?"
+    validations:
+      required: true
+  - type: dropdown
+    id: trip_type
+    attributes:
+      label: 여행 유형
+      options:
+        - "공통 (일반 여행/비즈니스 출장)"
+        - "일반 여행"
+        - "비즈니스 출장"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 상황 카테고리
+      options:
+        - "기본 인사/만능"
+        - "현지인 질문 (듣기)"
+        - "식당/카페"
+        - "쇼핑/결제"
+        - "교통/길 찾기"
+        - "호텔/숙소"
+        - "공항/입국"
+        - "비즈니스/출장"
+        - "출장 실무/회식"
+        - "긴급/트러블"
+    validations:
+      required: false
+  - type: textarea
+    id: situation
+    attributes:
+      label: 사용 상황 및 메모 (선택)
+      description: 어떤 상황에서 쓰고 싶은지 간단히 적어 주시면 더 정확한 표현과 팁을 추가할 수 있습니다.
+      placeholder: "예: 일본 지사 방문 시 회의실 와이파이를 물어볼 때"
+    validations:
+      required: false

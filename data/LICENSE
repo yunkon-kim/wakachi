@@ -1,0 +1,41 @@
+# 콘텐츠 및 데이터 라이선스 (Content & Data License)
+
+Copyright (c) 2026 Yunkon Kim
+
+## 적용 범위 (Scope)
+
+이 라이선스는 `data/` 디렉토리 내 모든 파일과 다음의 큐레이션 콘텐츠 및 브랜드 에셋에 적용됩니다.
+
+- 여행 일본어 표현집 (`data/phrases/*.json`, `data/categories.json`, `data/schema.json`)
+- 의미 단위(分かち書き, 와카치가키) 끊어 읽기 청크 분할 규칙
+- 한국어 발음 표기, 뜻, 청크별 풀이(gloss), 실전 사용 팁
+- Wakachi 브랜드 로고 및 아이콘 등 고유 에셋
+
+> **이중 라이선스 안내:** 이 디렉토리 바깥의 소스 코드(`src/`, 빌드 설정 등)는 저장소 루트의 [`LICENSE`](../LICENSE)(MIT License)가 별도로 적용됩니다.
+
+---
+
+## Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)
+
+위 콘텐츠 및 데이터는 **크리에이티브 커먼즈 저작자표시-비영리-변경금지 4.0 국제 라이선스(CC BY-NC-ND 4.0)**에 따라 이용할 수 있습니다.
+
+- **저작자표시 (BY):** 이용 시 적절한 출처(**Wakachi / Yunkon Kim**)와 본 라이선스 링크를 명확히 표기해야 합니다.
+- **비영리 (NC):** 상업적 목적으로 이용할 수 없습니다.
+- **변경금지 (ND):** 이 콘텐츠를 리믹스, 변형하거나 2차적 저작물로 만들어 배포할 수 없습니다.
+
+- 라이선스 요약 (한국어): https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko
+- 라이선스 전문 (English): https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+
+---
+
+## English Summary
+
+All curated content and datasets in this `data/` directory (including travel Japanese phrase collections, wakachigaki meaning-unit spacing rules, Korean pronunciations, translations, glosses, usage tips, and brand assets) are licensed under **Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)**.
+
+You are free to share (copy and redistribute the material in any medium or format) under the following terms:
+
+- **Attribution (BY):** You must give appropriate credit to **Wakachi / Yunkon Kim**, provide a link to the license, and indicate if changes were made.
+- **NonCommercial (NC):** You may not use the material for commercial purposes.
+- **NoDerivatives (ND):** If you remix, transform, or build upon the material, you may not distribute the modified material.
+
+Source code outside `data/` is licensed separately under the MIT License in the root [`LICENSE`](../LICENSE) file.
