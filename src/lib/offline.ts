@@ -170,13 +170,18 @@ export async function saveOfflineBundle(): Promise<OfflineMeta> {
   const cacheName = getCacheNameForVersion(manifest.version);
   const cache = await caches.open(cacheName);
 
-  for (const asset of manifest.assets) {
-    const request = new Request(asset);
-    const response = await fetch(request, { cache: 'reload' });
-    if (!response.ok) {
-      throw new Error(`파일 캐싱 실패: ${asset} (HTTP ${response.status})`);
+  try {
+    for (const asset of manifest.assets) {
+      const request = new Request(asset);
+      const response = await fetch(request, { cache: 'reload' });
+      if (!response.ok) {
+        throw new Error(`파일 캐싱 실패: ${asset} (HTTP ${response.status})`);
+      }
+      await cache.put(request, response);
     }
-    await cache.put(request, response);
+  } catch (err) {
+    await caches.delete(cacheName);
+    throw err;
   }
 
   const existingNames = await caches.keys();

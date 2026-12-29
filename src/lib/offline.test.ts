@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getCacheNameForVersion,
   isWakachiCacheName,
   parseCacheManifest,
   resolveOfflineState,
+  saveOfflineBundle,
   type OfflineMeta,
 } from '@/lib/offline';
 
@@ -46,11 +47,68 @@ describe('offline helpers', () => {
     expect(parseCacheManifest({ version: '', dataVersion: 'x', assets: ['./'] })).toBeNull();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('resolves offline UI state accurately', () => {
     expect(resolveOfflineState(false, null, null)).toBe('unsupported');
     expect(resolveOfflineState(true, null, 'abc123def456')).toBe('not-saved');
     expect(resolveOfflineState(true, sampleMeta, null)).toBe('saved');
     expect(resolveOfflineState(true, sampleMeta, 'abc123def456')).toBe('saved');
     expect(resolveOfflineState(true, sampleMeta, 'new999version')).toBe('update-available');
+  });
+
+  it('deletes the partial cache when downloading an asset fails midway', async () => {
+    const deleteCache = vi.fn().mockResolvedValue(true);
+    const putCache = vi.fn().mockResolvedValue(undefined);
+    const openCache = vi.fn().mockResolvedValue({ put: putCache });
+
+    vi.stubGlobal('window', {
+      caches: {},
+    });
+    vi.stubGlobal(
+      'Request',
+      class FakeRequest {
+        url: string;
+        constructor(url: string) {
+          this.url = url;
+        }
+      }
+    );
+    vi.stubGlobal('caches', {
+      open: openCache,
+      delete: deleteCache,
+      keys: vi.fn().mockResolvedValue([]),
+    });
+    vi.stubGlobal('navigator', {
+      serviceWorker: {
+        register: vi.fn(),
+        ready: Promise.resolve(),
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            version: 'partial123',
+            dataVersion: 'data123',
+            phraseCount: 1,
+            categoryCount: 1,
+            assets: ['./', './missing.js'],
+          }),
+        })
+        .mockResolvedValueOnce({ ok: true, status: 200 })
+        .mockResolvedValueOnce({ ok: false, status: 404 })
+    );
+
+    await expect(saveOfflineBundle()).rejects.toThrow('HTTP 404');
+    expect(openCache).toHaveBeenCalledWith('wakachi-offline-partial123');
+    expect(putCache).toHaveBeenCalledTimes(1);
+    expect(deleteCache).toHaveBeenCalledWith('wakachi-offline-partial123');
   });
 });
