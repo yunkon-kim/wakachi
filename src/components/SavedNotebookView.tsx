@@ -164,7 +164,7 @@ export function SavedNotebookView({
 
   const quizTitle =
     sourceFilter === 'custom'
-      ? '직접 추가한 단어'
+      ? '직접 추가한 표현'
       : sourceFilter === 'bookmarks'
         ? '북마크한 표현'
         : '내 표현';
@@ -299,7 +299,7 @@ export function SavedNotebookView({
 
       {customEntries.length > 0 && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          직접 추가한 단어는 이 기기 브라우저에 저장됩니다. 기기를 바꿀 때는 백업(JSON)을 활용해 주세요.
+          직접 추가한 표현은 이 기기 브라우저에 저장됩니다. 기기를 바꿀 때는 백업(JSON)을 활용해 주세요.
         </p>
       )}
 
@@ -389,16 +389,16 @@ export function SavedNotebookView({
           <div className="space-y-1">
             <p className="text-sm font-semibold text-neutral-950 dark:text-neutral-50">
               {sourceFilter === 'custom'
-                ? '아직 직접 추가한 단어가 없습니다.'
+                ? '아직 직접 추가한 표현이 없습니다.'
                 : '아직 모아 둔 표현이 없습니다.'}
             </p>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              직접 단어/표현을 적거나 학습 모드에서 북마크해 나만의 단어장을 만들어 보세요.
+              직접 표현이나 단어를 적거나 학습 모드에서 북마크해 나만의 표현집을 만들어 보세요.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button size="sm" onClick={onOpenAddEntry}>
-              <Plus className="h-4 w-4" aria-hidden="true" />첫 단어 직접 추가하기
+              <Plus className="h-4 w-4" aria-hidden="true" />첫 표현 직접 추가하기
             </Button>
             <Button variant="outline" size="sm" onClick={onGoToStudy}>
               학습 모드에서 북마크하기
@@ -507,7 +507,7 @@ export function CustomEntryCard({
               <>
                 <button
                   type="button"
-                  aria-label="단어 수정"
+                  aria-label="표현 수정"
                   onClick={onEdit}
                   className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
                 >
@@ -515,7 +515,7 @@ export function CustomEntryCard({
                 </button>
                 <button
                   type="button"
-                  aria-label="단어 삭제"
+                  aria-label="표현 삭제"
                   onClick={() => setConfirmDelete(true)}
                   className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-neutral-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                 >

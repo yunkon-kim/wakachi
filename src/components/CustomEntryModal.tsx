@@ -87,7 +87,7 @@ function CustomEntryDialog({ editingEntry, onClose, onSave }: CustomEntryDialogP
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={editingEntry ? '단어 수정' : '단어 직접 추가'}
+      aria-label={editingEntry ? '표현 수정' : '표현 직접 추가'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
@@ -97,7 +97,7 @@ function CustomEntryDialog({ editingEntry, onClose, onSave }: CustomEntryDialogP
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">
-            {editingEntry ? '내 단어 수정' : '내 단어 직접 추가'}
+            {editingEntry ? '내 표현 수정' : '내 표현 직접 추가'}
           </h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="닫기">
             <X className="h-4 w-4" aria-hidden="true" />
