@@ -58,7 +58,7 @@ import {
   subscribeCustomEntries,
   updateCustomEntry,
 } from '@/lib/customEntries';
-import { buildPhraseRequestIssueUrl } from '@/lib/githubIssue';
+import { buildPhraseRequestFormUrl } from '@/lib/githubIssue';
 import {
   fetchCacheManifest,
   isOfflineStorageSupported,
@@ -472,10 +472,9 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   );
 
   const hasQuery = searchQuery.trim().length > 0;
-  const issueUrl = buildPhraseRequestIssueUrl({
+  const issueUrl = buildPhraseRequestFormUrl({
     query: searchQuery,
     tripFilter,
-    category: activeCategory !== 'all' ? categoryLabelMap.get(activeCategory) : undefined,
   });
 
   const fallbackQuizPool = useMemo(
@@ -1242,7 +1241,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                       원하는 표현이 없나요?
                     </p>
                     <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                      검색어가 자동으로 입력된 GitHub Issue로 바로 제보할 수 있습니다.
+                      검색어가 자동으로 입력된 요청 폼으로 로그인 없이 바로 제보할 수 있습니다.
                     </p>
                   </div>
                   <a
@@ -1325,7 +1324,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           </div>
 
           <a
-            href={buildPhraseRequestIssueUrl({ tripFilter })}
+            href={buildPhraseRequestFormUrl({ tripFilter })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 hover:text-neutral-950 dark:hover:text-neutral-100"

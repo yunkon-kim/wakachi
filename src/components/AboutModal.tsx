@@ -3,7 +3,7 @@
 import { Coffee, ExternalLink, MessageSquarePlus, ShieldCheck, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { buildPhraseRequestIssueUrl } from '@/lib/githubIssue';
+import { buildPhraseRequestFormUrl } from '@/lib/githubIssue';
 import type { TripFilter } from '@/types/phrase';
 
 export interface AboutModalProps {
@@ -115,7 +115,7 @@ export function AboutModal({
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <a
-            href={buildPhraseRequestIssueUrl({ tripFilter })}
+            href={buildPhraseRequestFormUrl({ tripFilter })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
