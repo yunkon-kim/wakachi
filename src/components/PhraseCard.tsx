@@ -441,6 +441,14 @@ export function PhraseCard({
 
               <div className="flex flex-col gap-2.5 border-t border-neutral-200 pt-2.5 dark:border-neutral-800">
                 <div className="space-y-1.5">
+                  <p
+                    className={cn(
+                      'font-medium text-neutral-700 dark:text-neutral-300',
+                      isScaled ? 'text-base' : 'text-sm'
+                    )}
+                  >
+                    {activeReply.ko}
+                  </p>
                   {pronunciationFirst && showPronunciation ? (
                     <>
                       <p
@@ -493,7 +501,7 @@ export function PhraseCard({
                     <>
                       <p
                         className={cn(
-                          'font-semibold text-neutral-950 dark:text-neutral-50',
+                          'pt-0.5 font-semibold text-neutral-950 dark:text-neutral-50',
                           isScaled ? 'text-lg leading-relaxed' : 'text-base leading-relaxed'
                         )}
                       >
@@ -540,7 +548,6 @@ export function PhraseCard({
                       )}
                     </>
                   )}
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{activeReply.ko}</p>
                 </div>
 
                 {speechSupported && (
