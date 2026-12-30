@@ -140,6 +140,11 @@ export function ChunkDisplay({
     );
   }
 
+  const anyChunkHasFurigana = showFurigana && chunks.some((item) => needsFurigana(item));
+  const showChunkGloss = showGloss && chunks.length >= 2;
+  const anyChunkHasGloss = showChunkGloss && chunks.some((item) => Boolean(item.gloss));
+  const rtSizeClass = large ? 'text-xs sm:text-sm' : isScaled ? 'text-sm' : 'text-xs';
+
   return (
     <div className="flex flex-wrap items-stretch gap-1.5">
       {chunks.map((chunk, idx) => {
@@ -171,8 +176,8 @@ export function ChunkDisplay({
             className={cn(
               isPronPrimary
                 ? cn(
-                    'mt-1 font-normal text-neutral-500 dark:text-neutral-400',
-                    large ? 'text-sm sm:text-base' : isScaled ? 'text-sm' : 'text-xs'
+                    'mt-1.5 font-normal text-neutral-600 dark:text-neutral-400',
+                    large ? 'text-base sm:text-lg' : isScaled ? 'text-base' : 'text-sm'
                   )
                 : cn(
                     'font-semibold text-neutral-950 dark:text-neutral-50',
@@ -184,17 +189,26 @@ export function ChunkDisplay({
                   )
             )}
           >
-            {showFurigana && needsFurigana(chunk) ? (
+            {anyChunkHasFurigana ? (
               <ruby>
                 {chunk.jp}
-                <rt
-                  className={cn(
-                    'font-normal text-neutral-600 dark:text-neutral-400',
-                    large ? 'text-xs sm:text-sm' : isScaled ? 'text-sm' : 'text-xs'
-                  )}
-                >
-                  {chunk.kana}
-                </rt>
+                {needsFurigana(chunk) ? (
+                  <rt
+                    className={cn(
+                      'font-normal leading-tight text-neutral-600 dark:text-neutral-400',
+                      rtSizeClass
+                    )}
+                  >
+                    {chunk.kana}
+                  </rt>
+                ) : (
+                  <rt
+                    aria-hidden="true"
+                    className={cn('invisible select-none font-normal leading-tight', rtSizeClass)}
+                  >
+                    {'\u3000'}
+                  </rt>
+                )}
               </ruby>
             ) : (
               chunk.jp
@@ -224,10 +238,35 @@ export function ChunkDisplay({
           </span>
         );
 
+        const glossContent = anyChunkHasGloss && (
+          <span
+            className={cn(
+              isPronPrimary
+                ? cn(
+                    'mb-1.5 w-full border-b pb-1 text-center font-medium leading-tight',
+                    isActiveChunk
+                      ? 'border-brand-border text-brand'
+                      : 'border-neutral-200 text-neutral-600 dark:border-neutral-800 dark:text-neutral-300'
+                  )
+                : cn(
+                    'mt-1.5 w-full border-t pt-1 text-center font-medium leading-tight',
+                    isActiveChunk
+                      ? 'border-brand-border text-brand'
+                      : 'border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400'
+                  ),
+              isScaled ? 'text-sm' : 'text-xs',
+              !chunk.gloss && 'invisible select-none'
+            )}
+          >
+            {chunk.gloss || '\u00A0'}
+          </span>
+        );
+
         const innerContent = (
           <>
             {isPronPrimary ? (
               <>
+                {glossContent}
                 {pronContent}
                 {japaneseContent}
               </>
@@ -235,18 +274,8 @@ export function ChunkDisplay({
               <>
                 {japaneseContent}
                 {pronContent}
+                {glossContent}
               </>
-            )}
-
-            {showGloss && chunk.gloss && (
-              <span
-                className={cn(
-                  'mt-0.5 text-neutral-600 dark:text-neutral-300',
-                  isScaled ? 'text-sm' : 'text-xs'
-                )}
-              >
-                {chunk.gloss}
-              </span>
             )}
           </>
         );
