@@ -6,6 +6,7 @@ import { GITHUB_REPO_URL, GitHubIcon } from '@/components/GitHubIcon';
 import { Button } from '@/components/ui/button';
 import { buildPhraseRequestFormUrl } from '@/lib/githubIssue';
 import type { TripFilter } from '@/types/phrase';
+import packageJson from '../../package.json';
 
 export interface AboutModalProps {
   open: boolean;
@@ -17,6 +18,7 @@ export interface AboutModalProps {
 }
 
 const sponsorUrl = process.env.NEXT_PUBLIC_BMC_URL?.trim();
+const appVersion = packageJson.version;
 
 export function AboutModal({
   open,
@@ -62,8 +64,8 @@ export function AboutModal({
               Wakachi (와카치)
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              띄어쓰기로 읽는 여행 일본어 / v{datasetVersion} ({categoryCount}개 카테고리,{' '}
-              {phraseCount}개 표현)
+              띄어쓰기로 읽는 여행 일본어 / v{appVersion} (데이터 v{datasetVersion},{' '}
+              {categoryCount}개 카테고리, {phraseCount}개 표현)
             </p>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="닫기">
@@ -71,10 +73,10 @@ export function AboutModal({
           </Button>
         </div>
 
-        <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
-          실시간 AI 번역 대신, 검증되고 구조화된 여행과 비즈니스 출장 표현을 의미 단위(分かち書き)로
-          띄어 표기해 읽고 말하기 쉽게 돕는 가벼운 정적 웹 앱입니다.
-        </p>
+        <blockquote className="rounded-r-lg border-l-2 border-brand bg-brand-soft/70 py-2.5 pr-3.5 pl-3.5 text-xs leading-relaxed text-neutral-800 dark:bg-brand-soft/40 dark:text-neutral-200">
+          서툰 한국어로 먼저 인사하던 여행객이 더 반갑게 느껴졌던 기억에서 시작했습니다. 의미 단위로
+          띄어 쓴 짧은 일본어 한마디가 여행과 출장을 조금 더 편하고 친근하게 만들어 주길 바랍니다.
+        </blockquote>
 
         <div className="space-y-2.5 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs dark:border-neutral-800 dark:bg-neutral-950">
           <div className="flex items-center gap-1.5 font-semibold text-neutral-950 dark:text-neutral-50">

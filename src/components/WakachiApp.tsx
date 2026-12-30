@@ -145,9 +145,9 @@ const QUICK_SEARCH_TERMS: Record<TripFilter, string[]> = {
 };
 
 const TRIP_TABS: Array<{ id: TripFilter; label: string; ariaLabel: string; icon: typeof Globe }> = [
-  { id: 'all', label: '전체', ariaLabel: '전체 여행 유형', icon: Globe },
   { id: 'casual', label: '여행', ariaLabel: '일반 여행', icon: Plane },
   { id: 'business', label: '출장', ariaLabel: '비즈니스 출장', icon: Briefcase },
+  { id: 'all', label: '전체', ariaLabel: '전체 여행 유형', icon: Globe },
 ];
 
 function subscribeScrollTop(callback: () => void): () => void {
@@ -183,7 +183,7 @@ function readTripFilterSnapshot(): TripFilter {
   } catch {
     // Ignore storage errors.
   }
-  return 'all';
+  return 'casual';
 }
 
 function writeTripFilter(next: TripFilter) {
@@ -245,7 +245,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   const tripFilter = useSyncExternalStore(
     subscribeStorage,
     readTripFilterSnapshot,
-    () => 'all' as TripFilter
+    () => 'casual' as TripFilter
   );
   const prefs = useSyncExternalStore(
     subscribeStorage,
