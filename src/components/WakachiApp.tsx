@@ -26,9 +26,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  Square,
   Sun,
-  Volume2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -91,19 +89,12 @@ import {
 import {
   buildExternalBrowserUrl,
   DEFAULT_IN_APP_BROWSER_INFO,
-  EMPTY_VOICE_OPTIONS,
   INITIAL_SPEECH_STATE,
   isSpeechSupported,
   readInAppBrowserSnapshot,
-  readJapaneseVoicesSnapshot,
   readSpeechStateSnapshot,
-  readVoicePreferenceSnapshot,
-  setVoicePreference,
-  speakJapanese,
   stopSpeech,
   subscribeSpeech,
-  VOICE_PREF_AUTO,
-  VOICE_PREF_CYCLE,
 } from '@/lib/speech';
 import {
   readTextScaleSnapshot,
@@ -268,16 +259,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     () => 'normal' as TextScale
   );
   const speechSupported = useSyncExternalStore(subscribeSpeech, isSpeechSupported, () => false);
-  const voicePreference = useSyncExternalStore(
-    subscribeSpeech,
-    readVoicePreferenceSnapshot,
-    () => VOICE_PREF_AUTO
-  );
-  const japaneseVoices = useSyncExternalStore(
-    subscribeSpeech,
-    readJapaneseVoicesSnapshot,
-    () => EMPTY_VOICE_OPTIONS
-  );
   const speechState = useSyncExternalStore(
     subscribeSpeech,
     readSpeechStateSnapshot,
@@ -686,73 +667,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           onClick={() => togglePref('pronunciationFirst')}
         />
       </div>
-      {speechSupported && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-xs dark:border-neutral-800">
-          <span className="font-medium text-neutral-700 dark:text-neutral-300">일본어 목소리</span>
-          {japaneseVoices.length >= 2 ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <select
-                aria-label="일본어 목소리 선택"
-                value={
-                  voicePreference === VOICE_PREF_AUTO ||
-                  voicePreference === VOICE_PREF_CYCLE ||
-                  japaneseVoices.some((v) => v.id === voicePreference)
-                    ? voicePreference
-                    : VOICE_PREF_AUTO
-                }
-                onChange={(event) => setVoicePreference(event.target.value)}
-                className="min-h-8 max-w-44 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200"
-              >
-                <option value={VOICE_PREF_AUTO}>자동 (기본)</option>
-                <option value={VOICE_PREF_CYCLE}>
-                  번갈아 듣기 ({japaneseVoices.length}개)
-                </option>
-                {japaneseVoices.map((voice) => (
-                  <option key={voice.id} value={voice.id}>
-                    {voice.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                aria-pressed={activeSpeechKey === 'voice-preview'}
-                onClick={() =>
-                  speakJapanese(
-                    'voice-preview',
-                    'voice-preview',
-                    'こんにちは。よろしくお願いします。',
-                    0.95,
-                    { forceRestart: activeSpeechKey !== 'voice-preview' }
-                  )
-                }
-                className={cn(
-                  'inline-flex min-h-8 shrink-0 touch-manipulation items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-                  activeSpeechKey === 'voice-preview'
-                    ? 'border-brand bg-brand text-brand-foreground'
-                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                )}
-              >
-                {activeSpeechKey === 'voice-preview' ? (
-                  <>
-                    <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                    중지
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    미리 듣기
-                  </>
-                )}
-              </button>
-            </div>
-          ) : (
-            <p className="text-neutral-500 dark:text-neutral-400">
-              현재 기기에는 일본어 음성이 1개만 제공됩니다. iPhone은 설정 &gt; 손쉬운 사용 &gt; 음성
-              콘텐츠 &gt; 음성 &gt; 일본어에서 무료 음성을 추가할 수 있습니다.
-            </p>
-          )}
-        </div>
-      )}
       {(prefs.showSpacing || prefs.showPause || prefs.showPronunciation || prefs.pronunciationFirst) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
           {prefs.pronunciationFirst && (

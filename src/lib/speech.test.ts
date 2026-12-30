@@ -4,14 +4,9 @@ import {
   buildKakaoExternalBrowserUrl,
   buildSpeechErrorMessage,
   detectInAppBrowser,
-  formatVoiceLabel,
-  listJapaneseVoices,
   pickJapaneseVoiceIndex,
-  resolveJapaneseVoiceIndex,
   sanitizeJapaneseForSpeech,
   shouldShowPostPlaybackVolumeHint,
-  VOICE_PREF_AUTO,
-  VOICE_PREF_CYCLE,
 } from '@/lib/speech';
 
 describe('speech helpers', () => {
@@ -291,61 +286,39 @@ describe('speech helpers', () => {
     ).toBe(false);
   });
 
-  it('lists Japanese voices cleanly and formats verbose labels', () => {
-    const voices = [
-      { lang: 'en-US', localService: true, name: 'Samantha', voiceURI: 'en-samantha' },
-      { lang: 'ja-JP', localService: false, name: 'Nanami (Japanese (Japan))', voiceURI: 'ja-nanami' },
-      { lang: 'ja-JP', localService: true, name: 'Kyoko', voiceURI: 'ja-kyoko' },
-      { lang: 'ja-JP', localService: true, name: 'Kyoko Duplicate', voiceURI: 'ja-kyoko' },
-      { lang: 'ja', localService: true, name: 'Hattori - Japanese (Japan)', voiceURI: 'ja-hattori' },
-    ];
-    expect(listJapaneseVoices(voices).map((v) => v.voiceURI)).toEqual([
-      'ja-kyoko',
-      'ja-nanami',
-      'ja-hattori',
-    ]);
-    expect(formatVoiceLabel(voices[1])).toBe('Nanami');
-    expect(formatVoiceLabel(voices[4])).toBe('Hattori');
-  });
+  it('prioritizes enhanced and premium voices ahead of compact within local ja-JP', () => {
+    expect(
+      pickJapaneseVoiceIndex([
+        {
+          lang: 'ja-JP',
+          localService: true,
+          name: 'Kyoko',
+          voiceURI: 'com.apple.voice.compact.ja-JP.Kyoko',
+        },
+        {
+          lang: 'ja-JP',
+          localService: true,
+          name: 'Kyoko',
+          voiceURI: 'com.apple.voice.enhanced.ja-JP.Kyoko',
+        },
+      ])
+    ).toBe(1);
 
-  it('resolves voice index for auto, specific voice, cycle rotation, and fallback', () => {
-    const voices = [
-      { lang: 'en-US', localService: true, name: 'Samantha', voiceURI: 'en-1' },
-      { lang: 'ja-JP', localService: false, name: 'Nanami', voiceURI: 'ja-nanami' },
-      { lang: 'ja-JP', localService: true, name: 'Kyoko', voiceURI: 'ja-kyoko' },
-      { lang: 'ja-JP', localService: true, name: 'O-Ren', voiceURI: 'ja-oren' },
-    ];
-
-    // auto prefers first local ja-JP (Kyoko at index 2)
-    expect(resolveJapaneseVoiceIndex(voices, VOICE_PREF_AUTO, 0)).toEqual({
-      index: 2,
-      nextCycleCursor: 0,
-    });
-
-    // specific voice selection
-    expect(resolveJapaneseVoiceIndex(voices, 'ja-nanami', 0)).toEqual({
-      index: 1,
-      nextCycleCursor: 0,
-    });
-
-    // fallback when saved voice no longer exists
-    expect(resolveJapaneseVoiceIndex(voices, 'ja-missing', 0)).toEqual({
-      index: 2,
-      nextCycleCursor: 0,
-    });
-
-    // cycle rotates across ordered ja voices: Kyoko(2) -> O-Ren(3) -> Nanami(1) -> Kyoko(2)
-    expect(resolveJapaneseVoiceIndex(voices, VOICE_PREF_CYCLE, 0)).toEqual({
-      index: 2,
-      nextCycleCursor: 1,
-    });
-    expect(resolveJapaneseVoiceIndex(voices, VOICE_PREF_CYCLE, 1)).toEqual({
-      index: 3,
-      nextCycleCursor: 2,
-    });
-    expect(resolveJapaneseVoiceIndex(voices, VOICE_PREF_CYCLE, 2)).toEqual({
-      index: 1,
-      nextCycleCursor: 0,
-    });
+    expect(
+      pickJapaneseVoiceIndex([
+        {
+          lang: 'ja-JP',
+          localService: true,
+          name: 'Kyoko',
+          voiceURI: 'com.apple.voice.enhanced.ja-JP.Kyoko',
+        },
+        {
+          lang: 'ja-JP',
+          localService: true,
+          name: 'Kyoko',
+          voiceURI: 'com.apple.voice.premium.ja-JP.Kyoko',
+        },
+      ])
+    ).toBe(1);
   });
 });

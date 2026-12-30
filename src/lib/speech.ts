@@ -5,17 +5,6 @@ export interface VoiceLike {
   voiceURI?: string;
 }
 
-export interface VoiceOption {
-  id: string;
-  label: string;
-  localService: boolean;
-}
-
-export const VOICE_PREF_STORAGE_KEY = 'wakachi:voicePref';
-export const VOICE_PREF_AUTO = 'auto';
-export const VOICE_PREF_CYCLE = 'cycle';
-export const EMPTY_VOICE_OPTIONS: VoiceOption[] = [];
-
 export type MobilePlatform = 'android' | 'ios' | 'other';
 
 export interface InAppBrowserInfo {
@@ -205,121 +194,50 @@ export function buildSpeechErrorMessage(
   return '음성 재생에 실패했습니다. 기기 음량과 무음 스위치(iPhone 측면 버튼)를 확인한 뒤 다시 눌러 주세요.';
 }
 
+function getVoiceQualityRank(voice: VoiceLike): number {
+  const haystack = `${voice.voiceURI ?? ''} ${voice.name ?? ''}`.toLowerCase();
+  if (haystack.includes('premium')) {
+    return 3;
+  }
+  if (haystack.includes('enhanced') || haystack.includes('natural')) {
+    return 2;
+  }
+  if (haystack.includes('compact') || haystack.includes('super-compact')) {
+    return 0;
+  }
+  return 1;
+}
+
 /**
- * Picks the best Japanese voice index: prefers local ja-JP, then any ja-JP, then any ja*.
+ * Picks the best Japanese voice index: prefers local ja-JP, then remote ja-JP, then any ja*,
+ * and prefers higher-quality voices (premium > enhanced/natural > standard > compact) within
+ * each tier.
  */
 export function pickJapaneseVoiceIndex(voices: VoiceLike[]): number {
-  let remoteJaJp = -1;
-  let anyJa = -1;
+  let bestIdx = -1;
+  let bestTier = -1;
+  let bestQuality = -1;
 
   for (let i = 0; i < voices.length; i += 1) {
     const lang = voices[i].lang.toLowerCase().replace('_', '-');
+    let tier = -1;
     if (lang === 'ja-jp') {
-      if (voices[i].localService) {
-        return i;
-      }
-      if (remoteJaJp === -1) {
-        remoteJaJp = i;
-      }
-    } else if (lang.startsWith('ja') && anyJa === -1) {
-      anyJa = i;
+      tier = voices[i].localService ? 3 : 2;
+    } else if (lang.startsWith('ja')) {
+      tier = 1;
     }
-  }
-
-  return remoteJaJp !== -1 ? remoteJaJp : anyJa;
-}
-
-/**
- * Returns a stable identifier for a browser speech synthesis voice.
- */
-export function getVoiceIdentifier(voice: VoiceLike): string {
-  return voice.voiceURI?.trim() || voice.name?.trim() || '';
-}
-
-/**
- * Formats a browser speech voice name cleanly for compact mobile UI selectors.
- */
-export function formatVoiceLabel(voice: VoiceLike): string {
-  const raw = voice.name?.trim() || voice.voiceURI?.trim() || voice.lang || '일본어 음성';
-  return raw
-    .replace(/\s*\(Japanese\s*\(Japan\)\)\s*$/i, '')
-    .replace(/\s*-\s*Japanese\s*\(Japan\)\s*$/i, '')
-    .replace(/\s*\(ja[-_]JP\)\s*$/i, '')
-    .replace(/\s*Japanese\s*\(Japan\)\s*$/i, '')
-    .trim();
-}
-
-/**
- * Filters and orders all available Japanese voices (local ja-JP -> remote ja-JP -> other ja*),
- * deduplicating by stable voice identifier.
- */
-export function listJapaneseVoices<T extends VoiceLike>(voices: T[]): T[] {
-  const localJaJp: T[] = [];
-  const remoteJaJp: T[] = [];
-  const otherJa: T[] = [];
-  const seen = new Set<string>();
-
-  for (const voice of voices) {
-    const lang = voice.lang.toLowerCase().replace('_', '-');
-    if (!lang.startsWith('ja')) {
+    if (tier < 0) {
       continue;
     }
-    const id = getVoiceIdentifier(voice);
-    if (id && seen.has(id)) {
-      continue;
-    }
-    if (id) {
-      seen.add(id);
-    }
-    if (lang === 'ja-jp') {
-      if (voice.localService) {
-        localJaJp.push(voice);
-      } else {
-        remoteJaJp.push(voice);
-      }
-    } else {
-      otherJa.push(voice);
+    const quality = getVoiceQualityRank(voices[i]);
+    if (tier > bestTier || (tier === bestTier && quality > bestQuality)) {
+      bestIdx = i;
+      bestTier = tier;
+      bestQuality = quality;
     }
   }
 
-  return [...localJaJp, ...remoteJaJp, ...otherJa];
-}
-
-/**
- * Resolves the index in the original `voices` array to use for a given preference
- * (`auto`, `cycle`, or a specific voice identifier) and returns the next cycle cursor.
- */
-export function resolveJapaneseVoiceIndex(
-  voices: VoiceLike[],
-  preference: string,
-  cycleCursor: number
-): { index: number; nextCycleCursor: number } {
-  const jaVoices = listJapaneseVoices(voices);
-  if (jaVoices.length === 0) {
-    return { index: -1, nextCycleCursor: 0 };
-  }
-
-  if (preference === VOICE_PREF_CYCLE) {
-    const safeCursor = ((cycleCursor % jaVoices.length) + jaVoices.length) % jaVoices.length;
-    const chosen = jaVoices[safeCursor];
-    const index = voices.indexOf(chosen);
-    return {
-      index: index >= 0 ? index : pickJapaneseVoiceIndex(voices),
-      nextCycleCursor: (safeCursor + 1) % jaVoices.length,
-    };
-  }
-
-  if (preference && preference !== VOICE_PREF_AUTO) {
-    const matchIdx = voices.findIndex((voice) => {
-      const lang = voice.lang.toLowerCase().replace('_', '-');
-      return lang.startsWith('ja') && getVoiceIdentifier(voice) === preference;
-    });
-    if (matchIdx >= 0) {
-      return { index: matchIdx, nextCycleCursor: 0 };
-    }
-  }
-
-  return { index: pickJapaneseVoiceIndex(voices), nextCycleCursor: 0 };
+  return bestIdx;
 }
 
 /**
@@ -342,66 +260,6 @@ let activeCallbacks: {
 let hasShownVolumeHint = false;
 let lastCompletedKey: string | null = null;
 let lastCompletedAt = 0;
-let voiceCycleCursor = 0;
-let cachedVoicePrefRaw: string | null = null;
-let cachedVoicePrefValue = VOICE_PREF_AUTO;
-let cachedVoiceOptionsSig = '';
-let cachedVoiceOptions: VoiceOption[] = EMPTY_VOICE_OPTIONS;
-
-export function readVoicePreferenceSnapshot(): string {
-  if (typeof window === 'undefined') {
-    return VOICE_PREF_AUTO;
-  }
-  try {
-    const raw = window.localStorage.getItem(VOICE_PREF_STORAGE_KEY);
-    if (raw === cachedVoicePrefRaw) {
-      return cachedVoicePrefValue;
-    }
-    cachedVoicePrefRaw = raw;
-    cachedVoicePrefValue = raw && raw.trim().length > 0 ? raw.trim() : VOICE_PREF_AUTO;
-    return cachedVoicePrefValue;
-  } catch {
-    return VOICE_PREF_AUTO;
-  }
-}
-
-export function setVoicePreference(next: string): void {
-  const normalized = next.trim().length > 0 ? next.trim() : VOICE_PREF_AUTO;
-  voiceCycleCursor = 0;
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(VOICE_PREF_STORAGE_KEY, normalized);
-      cachedVoicePrefRaw = normalized;
-    }
-  } catch {
-    // Ignore storage errors.
-  }
-  cachedVoicePrefValue = normalized;
-  notifySpeechListeners();
-}
-
-export function readJapaneseVoicesSnapshot(): VoiceOption[] {
-  if (!isSpeechSupported()) {
-    return EMPTY_VOICE_OPTIONS;
-  }
-  const jaVoices = listJapaneseVoices(window.speechSynthesis.getVoices());
-  if (jaVoices.length === 0) {
-    return EMPTY_VOICE_OPTIONS;
-  }
-  const sig = jaVoices
-    .map((v) => `${getVoiceIdentifier(v)}|${v.localService ? 1 : 0}`)
-    .join(';;');
-  if (sig === cachedVoiceOptionsSig) {
-    return cachedVoiceOptions;
-  }
-  cachedVoiceOptionsSig = sig;
-  cachedVoiceOptions = jaVoices.map((voice) => ({
-    id: getVoiceIdentifier(voice),
-    label: formatVoiceLabel(voice),
-    localService: Boolean(voice.localService),
-  }));
-  return cachedVoiceOptions;
-}
 
 function clearStartWatchdog() {
   if (startWatchdogTimer !== null && typeof window !== 'undefined') {
@@ -516,12 +374,7 @@ export function speakJapanese(
   const inAppInfo = readInAppBrowserSnapshot();
   const sanitizedText = sanitizeJapaneseForSpeech(text);
   const voices = window.speechSynthesis.getVoices();
-  const voicePref = readVoicePreferenceSnapshot();
-  const resolvedVoice = resolveJapaneseVoiceIndex(voices, voicePref, voiceCycleCursor);
-  const voiceIdx = resolvedVoice.index;
-  if (voiceIdx >= 0 && voicePref === VOICE_PREF_CYCLE) {
-    voiceCycleCursor = resolvedVoice.nextCycleCursor;
-  }
+  const voiceIdx = pickJapaneseVoiceIndex(voices);
 
   if (voices.length > 0 && voiceIdx === -1) {
     updateSpeechState({
@@ -677,18 +530,9 @@ export function speakJapanese(
           return;
         }
         const loadedVoices = window.speechSynthesis.getVoices();
-        const loadedPref = readVoicePreferenceSnapshot();
-        const loadedResolved = resolveJapaneseVoiceIndex(
-          loadedVoices,
-          loadedPref,
-          voiceCycleCursor
-        );
-        const loadedIdx = loadedResolved.index;
+        const loadedIdx = pickJapaneseVoiceIndex(loadedVoices);
         clearVoicesRetry();
         if (loadedIdx >= 0) {
-          if (loadedPref === VOICE_PREF_CYCLE) {
-            voiceCycleCursor = loadedResolved.nextCycleCursor;
-          }
           retried = true;
           window.speechSynthesis.cancel();
           const retryUtterance = createUtterance(loadedVoices[loadedIdx]);
