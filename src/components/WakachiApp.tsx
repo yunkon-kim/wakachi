@@ -139,9 +139,9 @@ const DEFAULT_PREFS: DisplayPreferences = {
 };
 
 const QUICK_SEARCH_TERMS: Record<TripFilter, string[]> = {
-  all: ['와사비', '시부야', '영수증', '감기약', '봉투', '하이볼'],
+  all: ['화장실', '와사비', '시부야', '영수증', '감기약', '봉투'],
   business: ['영수증', '하이볼', '명함', '천천히', '연락', '와이파이'],
-  casual: ['와사비', '시부야', '감기약', '면세', '봉투', '메뉴'],
+  casual: ['화장실', '와사비', '시부야', '감기약', '면세', '봉투'],
 };
 
 const TRIP_TABS: Array<{ id: TripFilter; label: string; ariaLabel: string; icon: typeof Globe }> = [

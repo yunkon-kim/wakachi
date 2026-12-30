@@ -202,6 +202,21 @@
       "showToStaff": false,
       "tripTypes": ["casual", "business"],
       "addedAt": "2026-12-29"
+    },
+    {
+      "id": "trans-getting-off",
+      "situation": "하차/만원 전철",
+      "ko": "내립니다!",
+      "chunks": [
+        { "jp": "降ります！", "kana": "おります！", "koPron": "오리마스", "speechText": "おります！", "gloss": "내립니다" }
+      ],
+      "tip": "출퇴근 시간 만원 전철이나 버스에서 문 쪽으로 지나갈 때 필수 생존 표현입니다. 앞에 すみません(스미마센)을 붙여 すみません、 降ります(스미마센 오리마스)라고 말하면 길을 바로 비켜 줍니다.",
+      "keywords": ["내립니다", "하차", "전철", "지하철", "버스", "지나갈게요", "오리마스", "降ります"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
     }
   ]
 }

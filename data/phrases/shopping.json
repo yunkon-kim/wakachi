@@ -187,6 +187,37 @@
       "showToStaff": false,
       "tripTypes": ["casual"],
       "addedAt": "2026-12-29"
+    },
+    {
+      "id": "shop-cash-only",
+      "situation": "결제 확인",
+      "ko": "현금만 되나요?",
+      "chunks": [
+        { "jp": "現金だけですか？", "kana": "げんきんだけですか？", "koPron": "겐킨다케데스카", "gloss": "현금만 되나요?" }
+      ],
+      "tip": "라멘집, 오래된 식당, 소규모 상점은 아직 현금 전용(現金のみ, 겐킨노미)인 곳이 꽤 있습니다. 입장 전이나 계산 전에 미리 확인하면 당황하지 않습니다.",
+      "keywords": ["현금", "현금만", "카드불가", "결제", "노포", "겐킨", "現金"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
+    },
+    {
+      "id": "shop-receipt-please",
+      "situation": "결제/영수증",
+      "ko": "영수증 주세요.",
+      "chunks": [
+        { "jp": "レシートを", "kana": "れしーとを", "koPron": "레시-토오", "gloss": "영수증을" },
+        { "jp": "ください。", "kana": "ください。", "koPron": "쿠다사이", "gloss": "주세요" }
+      ],
+      "tip": "일반 구매 영수증은 レシート(레시-토), 회사 경비 처리용 공식 영수증은 領収書(료-슈-쇼)라고 구분해서 말합니다.",
+      "keywords": ["영수증", "레시토", "결제", "쇼핑", "편의점", "レシート"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
     }
   ]
 }
