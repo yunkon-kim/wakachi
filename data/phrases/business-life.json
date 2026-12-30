@@ -51,7 +51,18 @@
       "situation": "자료 공유",
       "ko": "자료는 나중에 이메일로 보내 드리겠습니다.",
       "chunks": [
-        { "jp": "資料は", "kana": "しりょうは", "koPron": "시료-와", "gloss": "자료는", "pauseAfter": true },
+        {
+          "jp": "資料は",
+          "kana": "しりょうは",
+          "koPron": "시료-와",
+          "gloss": "자료는",
+          "pauseAfter": true,
+          "swapBaseLabel": "자료",
+          "swaps": [
+            { "label": "견적서", "jp": "見積書は", "kana": "みつもりしょは", "koPron": "미츠모리쇼와", "gloss": "견적서는", "ko": "견적서는 나중에 이메일로 보내 드리겠습니다." },
+            { "label": "회의록", "jp": "議事録は", "kana": "ぎじろくは", "koPron": "기지로쿠와", "gloss": "회의록은", "ko": "회의록은 나중에 이메일로 보내 드리겠습니다." }
+          ]
+        },
         { "jp": "後ほど", "kana": "のちほど", "koPron": "노치호도", "gloss": "나중에(격식)" },
         { "jp": "メールで", "kana": "めーるで", "koPron": "메-루데", "gloss": "이메일로", "pauseAfter": true },
         { "jp": "お送りします。", "kana": "おおくりします。", "koPron": "오오쿠리시마스", "gloss": "보내 드리겠습니다" }

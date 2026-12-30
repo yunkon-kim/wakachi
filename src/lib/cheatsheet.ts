@@ -36,6 +36,10 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
           { id: 'people-4', ko: '4명', jp: '四人', kana: 'よにん', koPron: '요닌', note: '불규칙' },
           { id: 'people-5', ko: '5명', jp: '五人', kana: 'ごにん', koPron: '고닌' },
           { id: 'people-6', ko: '6명', jp: '六人', kana: 'ろくにん', koPron: '로쿠닌' },
+          { id: 'people-7', ko: '7명', jp: '七人', kana: 'ななにん', koPron: '나나닌', note: 'なな/しち' },
+          { id: 'people-8', ko: '8명', jp: '八人', kana: 'はちにん', koPron: '하치닌' },
+          { id: 'people-9', ko: '9명', jp: '九人', kana: 'きゅうにん', koPron: '큐-닌' },
+          { id: 'people-10', ko: '10명', jp: '十人', kana: 'じゅうにん', koPron: '주-닌' },
         ],
       },
       {

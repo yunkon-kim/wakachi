@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import {
   findSwappableChunkIndex,
   getChunkSpeechText,
+  getOrderedSwapChips,
   joinKoreanPronunciation,
   joinPlainJapanese,
   joinSpeechJapanese,
@@ -96,7 +97,8 @@ export function PhraseCard({
   const swapChunkIndex = findSwappableChunkIndex(phrase.chunks);
   const swappableChunk = swapChunkIndex !== -1 ? phrase.chunks[swapChunkIndex] : null;
   const swapOptions = swappableChunk?.swaps ?? [];
-  const hasSwapControls = swappableChunk !== null && swapOptions.length > 0;
+  const swapChips = swappableChunk ? getOrderedSwapChips(swappableChunk) : [];
+  const hasSwapControls = swapChips.length > 0;
   const isSwapped = selectedSwapIndex !== null && Boolean(swapOptions[selectedSwapIndex]);
 
   const effectivePhrase = resolvePhraseWithSwap(phrase, selectedSwapIndex);
@@ -108,7 +110,9 @@ export function PhraseCard({
   const safeReplyIndex = selectedReplyIndex < replies.length ? selectedReplyIndex : 0;
   const activeReply = hasReplies ? replies[safeReplyIndex] : null;
   const replySpeechKey = `${phrase.id}:reply:${safeReplyIndex}`;
+  const replySlowSpeechKey = `${phrase.id}:reply:${safeReplyIndex}:slow`;
   const isSpeakingReply = activeSpeechKey === replySpeechKey;
+  const isSpeakingReplySlow = activeSpeechKey === replySlowSpeechKey;
 
   const normalSpeechKey = `${phrase.id}:normal`;
   const slowSpeechKey = `${phrase.id}:slow`;
@@ -147,6 +151,137 @@ export function PhraseCard({
       window.location.href = externalUrl;
     }
   }
+
+  const speechFeedback = (
+    <>
+      {!speechError && speechHint && (
+        <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
+          {speechHint}
+        </p>
+      )}
+
+      {speechError && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+          <p>{speechError}</p>
+          {inAppInfo?.isInApp && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {inAppInfo.canOpenExternal && (
+                <button
+                  type="button"
+                  onClick={handleOpenExternalBrowser}
+                  className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleCopyPageUrl}
+                className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
+              >
+                {copiedUrl ? (
+                  <>
+                    <Check
+                      className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    복사됨
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    주소 복사
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const renderQuestionActions = (listenLabel: string, showBigTextButton: boolean) => {
+    const actionButtonClass = hasReplies ? 'px-2.5 sm:px-3.5' : undefined;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {speechSupported && (
+            <>
+              <Button
+                variant={isSpeakingNormal ? 'default' : 'outline'}
+                size="sm"
+                className={actionButtonClass}
+                aria-pressed={isSpeakingNormal}
+                onClick={() => speakJapanese(normalSpeechKey, phrase.id, speechJapanese, 1.0)}
+              >
+                {isSpeakingNormal ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    중지
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                    {listenLabel}
+                  </>
+                )}
+              </Button>
+              <Button
+                variant={isSpeakingSlow ? 'default' : 'outline'}
+                size="sm"
+                className={actionButtonClass}
+                aria-pressed={isSpeakingSlow}
+                onClick={() => speakJapanese(slowSpeechKey, phrase.id, speechJapanese, 0.72)}
+              >
+                {isSpeakingSlow ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    중지
+                  </>
+                ) : (
+                  <>
+                    <Volume1 className="h-4 w-4" aria-hidden="true" />
+                    천천히
+                  </>
+                )}
+              </Button>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button variant="ghost" size="sm" className={actionButtonClass} onClick={handleCopy}>
+            {copied ? (
+              <>
+                <Check
+                  className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                복사됨
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                복사
+              </>
+            )}
+          </Button>
+          {showBigTextButton && (
+            <Button
+              variant={phrase.showToStaff ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => onShowBigText(phrase, selectedSwapIndex)}
+            >
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              큰 글씨
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <Card className="flex h-full flex-col">
@@ -242,6 +377,8 @@ export function PhraseCard({
             }
           />
 
+          {hasReplies && renderQuestionActions('질문 듣기', false)}
+
           {hasSwapControls && swappableChunk && (
             <div className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 dark:border-neutral-800 dark:bg-neutral-950/70">
               <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
@@ -249,27 +386,14 @@ export function PhraseCard({
                 <span>단어 바꾸기</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  aria-pressed={selectedSwapIndex === null}
-                  onClick={() => setSelectedSwapIndex(null)}
-                  className={cn(
-                    'min-h-9 touch-manipulation rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                    selectedSwapIndex === null
-                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
-                      : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                  )}
-                >
-                  {swappableChunk.swapBaseLabel}
-                </button>
-                {swapOptions.map((swap, idx) => {
-                  const active = selectedSwapIndex === idx;
+                {swapChips.map((chip) => {
+                  const active = selectedSwapIndex === chip.swapIndex;
                   return (
                     <button
-                      key={swap.label}
+                      key={chip.label}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setSelectedSwapIndex(idx)}
+                      onClick={() => setSelectedSwapIndex(chip.swapIndex)}
                       className={cn(
                         'min-h-9 touch-manipulation rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
                         active
@@ -277,7 +401,7 @@ export function PhraseCard({
                           : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                       )}
                     >
-                      {swap.label}
+                      {chip.label}
                     </button>
                   );
                 })}
@@ -315,8 +439,8 @@ export function PhraseCard({
                 })}
               </div>
 
-              <div className="flex items-start justify-between gap-2 border-t border-neutral-200/80 pt-2.5 dark:border-neutral-800">
-                <div className="space-y-0.5">
+              <div className="flex flex-col gap-2.5 border-t border-neutral-200 pt-2.5 dark:border-neutral-800">
+                <div className="space-y-1.5">
                   {pronunciationFirst && showPronunciation ? (
                     <>
                       <p
@@ -337,8 +461,8 @@ export function PhraseCard({
                       </p>
                       <p
                         className={cn(
-                          'font-normal text-neutral-500 dark:text-neutral-400',
-                          isScaled ? 'text-sm leading-relaxed' : 'text-xs leading-relaxed'
+                          'pt-0.5 font-normal text-neutral-600 dark:text-neutral-400',
+                          isScaled ? 'text-base leading-relaxed' : 'text-sm leading-relaxed'
                         )}
                       >
                         {activeReply.chunks.map((chunk, idx) => {
@@ -420,34 +544,65 @@ export function PhraseCard({
                 </div>
 
                 {speechSupported && (
-                  <Button
-                    variant={isSpeakingReply ? 'default' : 'outline'}
-                    size="sm"
-                    aria-pressed={isSpeakingReply}
-                    onClick={() =>
-                      speakJapanese(
-                        replySpeechKey,
-                        phrase.id,
-                        joinSpeechJapanese(activeReply.chunks),
-                        0.95
-                      )
-                    }
-                  >
-                    {isSpeakingReply ? (
-                      <>
-                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                        중지
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                        듣기
-                      </>
-                    )}
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <Button
+                      variant={isSpeakingReply ? 'default' : 'outline'}
+                      size="sm"
+                      aria-pressed={isSpeakingReply}
+                      onClick={() =>
+                        speakJapanese(
+                          replySpeechKey,
+                          phrase.id,
+                          joinSpeechJapanese(activeReply.chunks),
+                          0.95
+                        )
+                      }
+                    >
+                      {isSpeakingReply ? (
+                        <>
+                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          중지
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          대답 듣기
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant={isSpeakingReplySlow ? 'default' : 'outline'}
+                      size="sm"
+                      aria-pressed={isSpeakingReplySlow}
+                      onClick={() =>
+                        speakJapanese(
+                          replySlowSpeechKey,
+                          phrase.id,
+                          joinSpeechJapanese(activeReply.chunks),
+                          0.72
+                        )
+                      }
+                    >
+                      {isSpeakingReplySlow ? (
+                        <>
+                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          중지
+                        </>
+                      ) : (
+                        <>
+                          <Volume1 className="h-4 w-4" aria-hidden="true" />
+                          천천히
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
+          )}
+
+          {hasReplies && (speechError || speechHint) && (
+            <div className="space-y-2">{speechFeedback}</div>
           )}
 
           <div
@@ -471,127 +626,12 @@ export function PhraseCard({
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
-          {!speechError && speechHint && (
-            <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
-              {speechHint}
-            </p>
-          )}
-
-          {speechError && (
-            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              <p>{speechError}</p>
-              {inAppInfo?.isInApp && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {inAppInfo.canOpenExternal && (
-                    <button
-                      type="button"
-                      onClick={handleOpenExternalBrowser}
-                      className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleCopyPageUrl}
-                    className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
-                  >
-                    {copiedUrl ? (
-                      <>
-                        <Check
-                          className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        복사됨
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        주소 복사
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {speechSupported && (
-                <>
-                  <Button
-                    variant={isSpeakingNormal ? 'default' : 'outline'}
-                    size="sm"
-                    aria-pressed={isSpeakingNormal}
-                    onClick={() => speakJapanese(normalSpeechKey, phrase.id, speechJapanese, 1.0)}
-                  >
-                    {isSpeakingNormal ? (
-                      <>
-                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                        중지
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                        듣기
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant={isSpeakingSlow ? 'default' : 'outline'}
-                    size="sm"
-                    aria-pressed={isSpeakingSlow}
-                    onClick={() => speakJapanese(slowSpeechKey, phrase.id, speechJapanese, 0.72)}
-                  >
-                    {isSpeakingSlow ? (
-                      <>
-                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                        중지
-                      </>
-                    ) : (
-                      <>
-                        <Volume1 className="h-4 w-4" aria-hidden="true" />
-                        천천히
-                      </>
-                    )}
-                  </Button>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={handleCopy}>
-                {copied ? (
-                  <>
-                    <Check
-                      className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
-                      aria-hidden="true"
-                    />
-                    복사됨
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    복사
-                  </>
-                )}
-              </Button>
-              {!isListening && (
-                <Button
-                  variant={phrase.showToStaff ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => onShowBigText(phrase, selectedSwapIndex)}
-                >
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                  큰 글씨
-                </Button>
-              )}
-            </div>
+        {!hasReplies && (
+          <div className="space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+            {speechFeedback}
+            {renderQuestionActions('듣기', !isListening)}
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );

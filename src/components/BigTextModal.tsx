@@ -18,6 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import {
   findSwappableChunkIndex,
+  getOrderedSwapChips,
   joinKoreanPronunciation,
   joinSpeechJapanese,
   resolvePhraseWithSwap,
@@ -125,7 +126,8 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
   const swapChunkIndex = findSwappableChunkIndex(phrase.chunks);
   const swappableChunk = swapChunkIndex !== -1 ? phrase.chunks[swapChunkIndex] : null;
   const swapOptions = swappableChunk?.swaps ?? [];
-  const hasSwapControls = swappableChunk !== null && swapOptions.length > 0;
+  const swapChips = swappableChunk ? getOrderedSwapChips(swappableChunk) : [];
+  const hasSwapControls = swapChips.length > 0;
   const isSwapped = selectedSwapIndex !== null && Boolean(swapOptions[selectedSwapIndex]);
   const effectivePhrase = resolvePhraseWithSwap(phrase, selectedSwapIndex);
 
@@ -194,27 +196,14 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
       <div className="mx-auto w-full max-w-4xl space-y-4 border-t border-neutral-200 pt-5 dark:border-neutral-800">
         {hasSwapControls && swappableChunk && (
           <div className="flex flex-wrap items-center justify-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={selectedSwapIndex === null}
-              onClick={() => setSelectedSwapIndex(null)}
-              className={cn(
-                'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
-                selectedSwapIndex === null
-                  ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950'
-                  : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-              )}
-            >
-              {swappableChunk.swapBaseLabel}
-            </button>
-            {swapOptions.map((swap, idx) => {
-              const active = selectedSwapIndex === idx;
+            {swapChips.map((chip) => {
+              const active = selectedSwapIndex === chip.swapIndex;
               return (
                 <button
-                  key={swap.label}
+                  key={chip.label}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setSelectedSwapIndex(idx)}
+                  onClick={() => setSelectedSwapIndex(chip.swapIndex)}
                   className={cn(
                     'min-h-9 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
                     active
@@ -222,7 +211,7 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
                       : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                   )}
                 >
-                  {swap.label}
+                  {chip.label}
                 </button>
               );
             })}
