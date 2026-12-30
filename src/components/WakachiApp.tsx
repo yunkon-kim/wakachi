@@ -133,7 +133,7 @@ const DEFAULT_PREFS: DisplayPreferences = {
   showPause: true,
   showFurigana: true,
   showPronunciation: true,
-  showGloss: false,
+  showGloss: true,
   pronunciationFirst: false,
   essentialOnly: false,
 };
@@ -593,7 +593,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     setPrefs((prev) => {
       const nextValue = !prev[key];
       if (key === 'pronunciationFirst' && nextValue) {
-        return { ...prev, pronunciationFirst: true, showPronunciation: true };
+        return { ...prev, pronunciationFirst: true, showPronunciation: true, showGloss: true };
       }
       if (key === 'showPronunciation' && !nextValue) {
         return { ...prev, showPronunciation: false, pronunciationFirst: false };
