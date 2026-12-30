@@ -73,9 +73,15 @@ export function AboutModal({
           </Button>
         </div>
 
-        <blockquote className="rounded-r-lg border-l-2 border-brand bg-brand-soft/70 py-2.5 pr-3.5 pl-3.5 text-xs leading-relaxed text-neutral-800 dark:bg-brand-soft/40 dark:text-neutral-200">
-          서툰 한국어로 먼저 인사하던 여행객이 더 반갑게 느껴졌던 기억에서 시작했습니다. 의미 단위로
-          띄어 쓴 짧은 일본어 한마디가 여행과 출장을 조금 더 편하고 친근하게 만들어 주길 바랍니다.
+        <blockquote className="space-y-1.5 rounded-r-lg border-l-2 border-brand bg-brand-soft/70 py-2.5 pr-3.5 pl-3.5 text-xs leading-relaxed text-neutral-800 dark:bg-brand-soft/40 dark:text-neutral-200">
+          <p>서툰 한국어로 먼저 인사하던 여행객이 더 반갑게 느껴졌던 기억에서 시작했습니다.</p>
+          <p>
+            의미 단위로 띄어 쓴 짧은 일본어 한마디가 여행과 출장을 조금 더 편하고 친근하게 만들어
+            주길 바랍니다.
+          </p>
+          <p>
+            요즘 일본어를 공부하는 아내를 위해 출장 표현과 내 표현 수첩도 함께 담았습니다.
+          </p>
         </blockquote>
 
         <div className="space-y-2.5 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs dark:border-neutral-800 dark:bg-neutral-950">
