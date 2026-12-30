@@ -4,6 +4,7 @@ import {
   cleanPastedLine,
   kanaToKoreanPronunciation,
   parseInlineFuriganaToken,
+  parseSmartCustomEntry,
   toggleCustomPauseBetween,
 } from '@/lib/japaneseAssist';
 
@@ -134,5 +135,83 @@ describe('cleanPastedLine', () => {
   it('preserves normal numbers at the start of Japanese phrases', () => {
     expect(cleanPastedLine('1日(ついたち)')).toBe('1日(ついたち)');
     expect(cleanPastedLine('3泊4日 滞在する 予定です。')).toBe('3泊4日 滞在する 予定です。');
+  });
+});
+
+describe('parseSmartCustomEntry', () => {
+  it('parses furigana Japanese + Korean meaning and keeps furigana JP in koPron', () => {
+    expect(
+      parseSmartCustomEntry(
+        'しつこく聞（き）かれるのは嫌（いや）です。\n자꾸 질문을 받는 건 싫어요.'
+      )
+    ).toEqual({
+      ko: '자꾸 질문을 받는 건 싫어요.',
+      jp: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      koPron: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      hasInlineFurigana: true,
+      recognizedLines: 2,
+    });
+  });
+
+  it('handles reversed order (Korean first, Japanese second)', () => {
+    expect(
+      parseSmartCustomEntry(
+        '자꾸 질문을 받는 건 싫어요.\nしつこく聞（き）かれるのは嫌（いや）です。'
+      )
+    ).toEqual({
+      ko: '자꾸 질문을 받는 건 싫어요.',
+      jp: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      koPron: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      hasInlineFurigana: true,
+      recognizedLines: 2,
+    });
+  });
+
+  it('strips leading checklist and numbering markers', () => {
+    expect(
+      parseSmartCustomEntry(
+        '- [ ] しつこく聞（き）かれるのは嫌（いや）です。\n1. 자꾸 질문을 받는 건 싫어요.'
+      )
+    ).toEqual({
+      ko: '자꾸 질문을 받는 건 싫어요.',
+      jp: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      koPron: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      hasInlineFurigana: true,
+      recognizedLines: 2,
+    });
+  });
+
+  it('splits collapsed single-line mixed paste (iOS Safari)', () => {
+    expect(
+      parseSmartCustomEntry('しつこく聞（き）かれるのは嫌（いや）です。 자꾸 질문을 받는 건 싫어요.')
+    ).toEqual({
+      ko: '자꾸 질문을 받는 건 싫어요.',
+      jp: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      koPron: 'しつこく聞（き）かれるのは嫌（いや）です。',
+      hasInlineFurigana: true,
+      recognizedLines: 2,
+    });
+  });
+
+  it('auto-fills Korean pronunciation for pure kana Japanese without furigana', () => {
+    expect(parseSmartCustomEntry('ありがとう ございます。\n감사합니다.')).toEqual({
+      ko: '감사합니다.',
+      jp: 'ありがとう ございます。',
+      koPron: '아리가토- 고자이마스',
+      hasInlineFurigana: false,
+      recognizedLines: 2,
+    });
+  });
+
+  it('recognizes explicit 3-line paste with pronunciation line', () => {
+    expect(
+      parseSmartCustomEntry('ありがとうございます。\n아리가토- 고자이마스\n감사합니다.')
+    ).toEqual({
+      ko: '감사합니다.',
+      jp: 'ありがとうございます。',
+      koPron: '아리가토- 고자이마스',
+      hasInlineFurigana: false,
+      recognizedLines: 3,
+    });
   });
 });

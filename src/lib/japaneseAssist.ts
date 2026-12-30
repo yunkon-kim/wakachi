@@ -300,6 +300,175 @@ function mergeBunsetsuTokens(rawTokens: string[]): string[] {
   return merged;
 }
 
+export interface SmartCustomEntryParseResult {
+  ko: string;
+  jp: string;
+  koPron: string;
+  hasInlineFurigana: boolean;
+  recognizedLines: number;
+}
+
+const KANA_CHAR_PATTERN = /[\u3040-\u309f\u30a0-\u30ff]/;
+const HANGUL_CHAR_PATTERN = /[가-힣]/;
+const PRONUNCIATION_ENDING_PATTERN = /(데스|마스|카|사이|타|시타|센|요|네)$/;
+
+function countMatches(text: string, pattern: RegExp): number {
+  const globalPattern = new RegExp(pattern.source, 'g');
+  return (text.match(globalPattern) ?? []).length;
+}
+
+function hasInlineFurigana(text: string): boolean {
+  INLINE_FURIGANA_PATTERN.lastIndex = 0;
+  return INLINE_FURIGANA_PATTERN.test(text);
+}
+
+function splitMixedSingleLine(line: string): string[] {
+  const hasJa = KANA_CHAR_PATTERN.test(line) || KANJI_PATTERN.test(line);
+  const hasKo = HANGUL_CHAR_PATTERN.test(line);
+  if (!hasJa || !hasKo) {
+    return [line];
+  }
+
+  // Explicit delimiter (e.g. "jp / ko", "jp - ko", "ko: jp")
+  const delimMatch = /^(.*?)\s+(?:\/|\||-|：|:)\s+(.*)$/.exec(line);
+  if (delimMatch) {
+    const left = delimMatch[1].trim();
+    const right = delimMatch[2].trim();
+    const leftHasJa = KANA_CHAR_PATTERN.test(left) || KANJI_PATTERN.test(left);
+    const leftHasKo = HANGUL_CHAR_PATTERN.test(left);
+    const rightHasJa = KANA_CHAR_PATTERN.test(right) || KANJI_PATTERN.test(right);
+    const rightHasKo = HANGUL_CHAR_PATTERN.test(right);
+    if ((leftHasJa && !leftHasKo && rightHasKo) || (leftHasKo && !leftHasJa && rightHasJa)) {
+      return [left, right];
+    }
+  }
+
+  // Japanese sentence ending punctuation followed by Korean
+  const jpEndMatch = /^(.*[。？！?!])\s+([가-힣].*)$/.exec(line);
+  if (jpEndMatch) {
+    return [jpEndMatch[1].trim(), jpEndMatch[2].trim()];
+  }
+
+  // Japanese char / furigana paren followed by Korean
+  const jpKoMatch = /^(.*[\u3040-\u30ff\u4e00-\u9faf)）])\s+([가-힣].*)$/.exec(line);
+  if (jpKoMatch && !HANGUL_CHAR_PATTERN.test(jpKoMatch[1])) {
+    return [jpKoMatch[1].trim(), jpKoMatch[2].trim()];
+  }
+
+  // Korean followed by Japanese
+  const koJpMatch = /^(.*[가-힣][.?!]?)\s+([\u3040-\u30ff\u4e00-\u9faf].*)$/.exec(line);
+  if (koJpMatch && !KANA_CHAR_PATTERN.test(koJpMatch[1])) {
+    return [koJpMatch[1].trim(), koJpMatch[2].trim()];
+  }
+
+  return [line];
+}
+
+function classifySmartLine(line: string): 'jp' | 'ko' {
+  const hasKana = KANA_CHAR_PATTERN.test(line);
+  const hasKanji = KANJI_PATTERN.test(line);
+  const hasHangul = HANGUL_CHAR_PATTERN.test(line);
+  const hasFurigana = hasInlineFurigana(line);
+
+  if (hasFurigana) {
+    return 'jp';
+  }
+  if ((hasKana || hasKanji) && !hasHangul) {
+    return 'jp';
+  }
+  if (hasHangul && !hasKana && !hasKanji) {
+    return 'ko';
+  }
+  return countMatches(line, /[\u3040-\u30ff\u4e00-\u9faf]/) >= countMatches(line, HANGUL_CHAR_PATTERN)
+    ? 'jp'
+    : 'ko';
+}
+
+function looksLikeKoreanPronunciation(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.includes('-')) {
+    return true;
+  }
+  if (/[.?!。？！]$/.test(trimmed)) {
+    return false;
+  }
+  return PRONUNCIATION_ENDING_PATTERN.test(trimmed);
+}
+
+/**
+ * Parses a pasted multi-line (or collapsed single-line) phrase note into Korean meaning,
+ * Japanese expression, and reading/pronunciation.
+ * When the Japanese line contains inline furigana annotations like "聞（き）", koPron
+ * keeps the full furigana-annotated Japanese string so users who disable ruby furigana
+ * can still view inline readings in the pronunciation field.
+ */
+export function parseSmartCustomEntry(raw: string): SmartCustomEntryParseResult {
+  const cleanedLines = raw
+    .split(/\r?\n/)
+    .map((line) => cleanPastedLine(line))
+    .filter((line) => line.length > 0);
+
+  if (cleanedLines.length === 0) {
+    return { ko: '', jp: '', koPron: '', hasInlineFurigana: false, recognizedLines: 0 };
+  }
+
+  const lines = cleanedLines.length === 1 ? splitMixedSingleLine(cleanedLines[0]) : cleanedLines;
+
+  const jpLines: string[] = [];
+  const koLines: string[] = [];
+  for (const line of lines) {
+    if (classifySmartLine(line) === 'jp') {
+      jpLines.push(line);
+    } else {
+      koLines.push(line);
+    }
+  }
+
+  const jp = jpLines[0] ?? '';
+  const inlineFurigana = jp.length > 0 && hasInlineFurigana(jp);
+  let ko = '';
+  let koPron = '';
+
+  if (koLines.length === 1) {
+    ko = koLines[0];
+  } else if (koLines.length >= 2) {
+    const firstIsPron = looksLikeKoreanPronunciation(koLines[0]);
+    const secondIsPron = looksLikeKoreanPronunciation(koLines[1]);
+    if (secondIsPron && !firstIsPron) {
+      ko = koLines[0];
+      koPron = koLines[1];
+    } else if (firstIsPron && !secondIsPron) {
+      ko = koLines[1];
+      koPron = koLines[0];
+    } else {
+      ko = koLines[0];
+      koPron = koLines[1];
+    }
+  }
+
+  if (!koPron && jp) {
+    if (inlineFurigana) {
+      koPron = jp;
+    } else {
+      const converted = kanaToKoreanPronunciation(jp);
+      if (!converted.hasKanji) {
+        koPron = converted.text;
+      }
+    }
+  }
+
+  return {
+    ko,
+    jp,
+    koPron,
+    hasInlineFurigana: inlineFurigana,
+    recognizedLines: lines.length,
+  };
+}
+
 /**
  * Automatically inserts Wakachi Bunsetsu spaces into Japanese text while preserving [쉼] markers.
  */

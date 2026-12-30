@@ -20,6 +20,7 @@ import {
   autoSpaceJapanese,
   cleanPastedLine,
   kanaToKoreanPronunciation,
+  parseSmartCustomEntry,
   QUICK_NOTE_PRESETS,
   toggleCustomPauseBetween,
 } from '@/lib/japaneseAssist';
@@ -31,10 +32,33 @@ import { joinSpeechJapanese } from '@/lib/wakachi';
 const PREVIEW_SPEECH_KEY = 'custom-entry-preview';
 const PREVIEW_OWNER_KEY = 'custom-entry-modal';
 const FORM_ID = 'custom-entry-form';
+const STORAGE_KEY_ENTRY_TAB = 'wakachi:customEntryTab';
 const EXAMPLE_PREVIEW_CHUNKS = buildChunksFromCustomEntry({
   jp: 'お水(みず)を ください。',
   koPron: '오미즈오 쿠다사이',
 });
+
+type EntryTab = 'direct' | 'smart';
+
+function readInitialEntryTab(isEditing: boolean): EntryTab {
+  if (isEditing || typeof window === 'undefined') {
+    return 'direct';
+  }
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY_ENTRY_TAB);
+    return saved === 'smart' ? 'smart' : 'direct';
+  } catch {
+    return 'direct';
+  }
+}
+
+function writePreferredEntryTab(tab: EntryTab) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY_ENTRY_TAB, tab);
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 function subscribeNoop() {
   return () => {};
@@ -110,9 +134,15 @@ function CustomEntryDialog({
   onClose,
   onSave,
 }: CustomEntryDialogProps) {
+  const [activeTab, setActiveTab] = useState<EntryTab>(() =>
+    readInitialEntryTab(Boolean(editingEntry))
+  );
   const [ko, setKo] = useState(editingEntry?.ko ?? '');
   const [jp, setJp] = useState(editingEntry?.jp ?? '');
   const [koPron, setKoPron] = useState(editingEntry?.koPron ?? '');
+  const [smartText, setSmartText] = useState(() =>
+    editingEntry ? [editingEntry.jp.trim(), editingEntry.ko.trim()].filter(Boolean).join('\n') : ''
+  );
   const [note, setNote] = useState(editingEntry?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const [pronNotice, setPronNotice] = useState<string | null>(null);
@@ -123,6 +153,7 @@ function CustomEntryDialog({
 
   const voiceSessionRef = useRef<{ stop: () => void } | null>(null);
   const koInputRef = useRef<HTMLInputElement | null>(null);
+  const smartTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const voiceSupported = useSyncExternalStore(
     subscribeNoop,
@@ -218,6 +249,53 @@ function CustomEntryDialog({
     if (error) setError(null);
   }
 
+  function handleSwitchTab(nextTab: EntryTab) {
+    if (nextTab === activeTab) return;
+    stopActiveVoice();
+    if (nextTab === 'smart') {
+      // Populate textarea from current fields without overwriting manual koPron edits.
+      setSmartText([jp.trim(), ko.trim()].filter(Boolean).join('\n'));
+    }
+    setActiveTab(nextTab);
+    setError(null);
+  }
+
+  function handleSmartTextChange(next: string) {
+    setSmartText(next);
+    if (error) setError(null);
+    if (pronNotice) setPronNotice(null);
+    if (pasteNotice) setPasteNotice(null);
+
+    if (!next.trim()) {
+      setKo('');
+      setJp('');
+      setKoPron('');
+      return;
+    }
+
+    const parsed = parseSmartCustomEntry(next);
+    setKo(parsed.ko);
+    setJp(parsed.jp);
+    setKoPron(parsed.koPron);
+  }
+
+  function handleClearSmartText() {
+    setSmartText('');
+    setKo('');
+    setJp('');
+    setKoPron('');
+    setError(null);
+    setPronNotice(null);
+    setPasteNotice(null);
+    smartTextareaRef.current?.focus();
+  }
+
+  function handleClearPronunciation() {
+    setKoPron('');
+    setPronNotice(null);
+    setPasteNotice(null);
+  }
+
   function handleAutoFillPronunciation() {
     if (!hasJapanese) return;
     const result = kanaToKoreanPronunciation(jp);
@@ -242,6 +320,9 @@ function CustomEntryDialog({
     }
     stopActiveVoice();
     stopSpeech();
+    if (!editingEntry) {
+      writePreferredEntryTab(activeTab);
+    }
     onSave(
       {
         ko: ko.trim(),
@@ -257,11 +338,16 @@ function CustomEntryDialog({
       setKo('');
       setJp('');
       setKoPron('');
+      setSmartText('');
       setError(null);
       setPronNotice(null);
       setPasteNotice(null);
       setVoiceNotice(null);
-      koInputRef.current?.focus();
+      if (activeTab === 'smart') {
+        smartTextareaRef.current?.focus();
+      } else {
+        koInputRef.current?.focus();
+      }
     } else {
       onClose();
     }
@@ -318,131 +404,284 @@ function CustomEntryDialog({
           onSubmit={handleSubmit}
           className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6"
         >
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="custom-entry-ko"
-                className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
-              >
-                한국어 뜻 <span className="text-red-600 dark:text-red-400">*</span>
-              </label>
-
-              {voiceSupported && (
-                <button
-                  type="button"
-                  onClick={() => handleVoiceToggle('ko', 'ko-KR')}
-                  aria-pressed={listeningField === 'ko'}
-                  aria-label="한국어 뜻 음성 입력"
-                  className={cn(
-                    'inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-                    listeningField === 'ko'
-                      ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
-                      : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                  )}
-                >
-                  {listeningField === 'ko' ? (
-                    <>
-                      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                      중지
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="h-3 w-3" aria-hidden="true" />
-                      음성
-                    </>
-                  )}
-                </button>
+          <div
+            role="tablist"
+            aria-label="입력 방식 선택"
+            className="grid grid-cols-2 gap-1 rounded-lg border border-neutral-200 bg-neutral-100 p-1 dark:border-neutral-800 dark:bg-neutral-950"
+          >
+            <button
+              role="tab"
+              type="button"
+              aria-selected={activeTab === 'direct'}
+              onClick={() => handleSwitchTab('direct')}
+              className={cn(
+                'min-h-9 touch-manipulation rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                activeTab === 'direct'
+                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
               )}
-            </div>
-            <input
-              ref={koInputRef}
-              id="custom-entry-ko"
-              type="text"
-              value={ko}
-              onPaste={(event) => handleSmartPaste(event, ko, setKo)}
-              onChange={(event) => {
-                setKo(event.target.value);
-                if (error) setError(null);
-                if (pasteNotice) setPasteNotice(null);
-              }}
-              placeholder="예: 물 한 잔 더 주세요."
-              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
-            />
+            >
+              직접 입력
+            </button>
+            <button
+              role="tab"
+              type="button"
+              aria-selected={activeTab === 'smart'}
+              onClick={() => handleSwitchTab('smart')}
+              className={cn(
+                'min-h-9 touch-manipulation rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                activeTab === 'smart'
+                  ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
+              )}
+            >
+              스마트 입력
+            </button>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="custom-entry-jp"
-                className="block shrink-0 text-sm font-medium text-neutral-800 dark:text-neutral-200"
-              >
-                일본어 <span className="text-red-600 dark:text-red-400">*</span>
-              </label>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={!hasJapanese}
-                  onClick={handleAutoSpace}
-                  className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                >
-                  <Scissors className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  띄어쓰기 적용
-                </button>
-
-                {voiceSupported && (
+          {activeTab === 'smart' ? (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="custom-entry-smart"
+                    className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  >
+                    한 번에 붙여넣기
+                  </label>
                   <button
                     type="button"
-                    onClick={() => handleVoiceToggle('jp', 'ja-JP')}
-                    aria-pressed={listeningField === 'jp'}
-                    aria-label="일본어 음성 입력"
-                    className={cn(
-                      'inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-                      listeningField === 'jp'
-                        ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
-                        : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                    )}
+                    disabled={!smartText}
+                    onClick={handleClearSmartText}
+                    className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
                   >
-                    {listeningField === 'jp' ? (
-                      <>
-                        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                        중지
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        음성
-                      </>
-                    )}
+                    <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    비우기
                   </button>
+                </div>
+                <textarea
+                  ref={smartTextareaRef}
+                  id="custom-entry-smart"
+                  rows={4}
+                  value={smartText}
+                  onChange={(event) => handleSmartTextChange(event.target.value)}
+                  placeholder={'しつこく聞（き）かれるのは嫌（いや）です。\n자꾸 질문을 받는 건 싫어요.'}
+                  className="w-full resize-none rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
+                />
+                <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                  일본어와 한국어 뜻을 순서 상관없이 붙여 넣으면 자동으로 나뉩니다. 한자(히라가나)는
+                  발음/읽기에도 그대로 들어갑니다.
+                </p>
+              </div>
+
+              {(ko || jp) && (
+                <div className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs dark:border-neutral-800 dark:bg-neutral-950">
+                  <p className="font-medium text-neutral-500 dark:text-neutral-400">자동 인식 결과</p>
+                  <div className="space-y-1.5">
+                    <div className="flex items-start gap-2">
+                      <span className="w-16 shrink-0 font-medium text-neutral-500 dark:text-neutral-400">
+                        한국어 뜻
+                      </span>
+                      <span
+                        className={cn(
+                          'min-w-0 flex-1 break-words',
+                          ko
+                            ? 'text-neutral-900 dark:text-neutral-100'
+                            : 'text-neutral-400 dark:text-neutral-500'
+                        )}
+                      >
+                        {ko || '입력 없음'}
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span className="w-16 shrink-0 font-medium text-neutral-500 dark:text-neutral-400">
+                        일본어
+                      </span>
+                      <span
+                        className={cn(
+                          'min-w-0 flex-1 break-words',
+                          jp
+                            ? 'text-neutral-900 dark:text-neutral-100'
+                            : 'text-neutral-400 dark:text-neutral-500'
+                        )}
+                      >
+                        {jp || '입력 없음'}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 border-t border-neutral-200/80 pt-2 dark:border-neutral-800">
+                      <div className="flex items-start gap-2">
+                        <span className="w-16 shrink-0 font-medium text-neutral-500 dark:text-neutral-400">
+                          발음/읽기
+                        </span>
+                        <span
+                          className={cn(
+                            'min-w-0 flex-1 break-words',
+                            koPron
+                              ? 'text-neutral-900 dark:text-neutral-100'
+                              : 'text-neutral-400 dark:text-neutral-500'
+                          )}
+                        >
+                          {koPron || '비어 있음'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={koPron.length === 0}
+                          onClick={handleClearPronunciation}
+                          className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                        >
+                          <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          지우기
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!hasJapanese}
+                          onClick={handleAutoFillPronunciation}
+                          className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                        >
+                          <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          발음 자동 채우기
+                        </button>
+                      </div>
+                      {pronNotice && (
+                        <p className="text-xs text-amber-700 dark:text-amber-400">{pronNotice}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="custom-entry-ko"
+                    className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  >
+                    한국어 뜻 <span className="text-red-600 dark:text-red-400">*</span>
+                  </label>
+
+                  {voiceSupported && (
+                    <button
+                      type="button"
+                      onClick={() => handleVoiceToggle('ko', 'ko-KR')}
+                      aria-pressed={listeningField === 'ko'}
+                      aria-label="한국어 뜻 음성 입력"
+                      className={cn(
+                        'inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
+                        listeningField === 'ko'
+                          ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
+                          : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                      )}
+                    >
+                      {listeningField === 'ko' ? (
+                        <>
+                          <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                          중지
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3 w-3" aria-hidden="true" />
+                          음성
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+                <input
+                  ref={koInputRef}
+                  id="custom-entry-ko"
+                  type="text"
+                  value={ko}
+                  onPaste={(event) => handleSmartPaste(event, ko, setKo)}
+                  onChange={(event) => {
+                    setKo(event.target.value);
+                    if (error) setError(null);
+                    if (pasteNotice) setPasteNotice(null);
+                  }}
+                  placeholder="예: 물 한 잔 더 주세요."
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="custom-entry-jp"
+                    className="block shrink-0 text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  >
+                    일본어 <span className="text-red-600 dark:text-red-400">*</span>
+                  </label>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!hasJapanese}
+                      onClick={handleAutoSpace}
+                      className="inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    >
+                      <Scissors className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      띄어쓰기 적용
+                    </button>
+
+                    {voiceSupported && (
+                      <button
+                        type="button"
+                        onClick={() => handleVoiceToggle('jp', 'ja-JP')}
+                        aria-pressed={listeningField === 'jp'}
+                        aria-label="일본어 음성 입력"
+                        className={cn(
+                          'inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
+                          listeningField === 'jp'
+                            ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300'
+                            : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                        )}
+                      >
+                        {listeningField === 'jp' ? (
+                          <>
+                            <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                            중지
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            음성
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  id="custom-entry-jp"
+                  type="text"
+                  value={jp}
+                  onPaste={(event) => handleSmartPaste(event, jp, setJp)}
+                  onChange={(event) => {
+                    setJp(event.target.value);
+                    if (error) setError(null);
+                    if (pasteNotice) setPasteNotice(null);
+                  }}
+                  placeholder="예: お水(みず)を もう一杯(いっぱい) ください。"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
+                />
+                <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                  스페이스로 띄어 쓰면 상자로 나뉘고, 한자(히라가나)는 위에 한자 읽기(후리가나)로
+                  표시됩니다.
+                </p>
+                {pasteNotice && (
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400">{pasteNotice}</p>
                 )}
               </div>
-            </div>
-            <input
-              id="custom-entry-jp"
-              type="text"
-              value={jp}
-              onPaste={(event) => handleSmartPaste(event, jp, setJp)}
-              onChange={(event) => {
-                setJp(event.target.value);
-                if (error) setError(null);
-                if (pasteNotice) setPasteNotice(null);
-              }}
-              placeholder="예: お水(みず)を もう一杯(いっぱい) ください。"
-              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
-            />
-            <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-              스페이스로 띄어 쓰면 상자로 나뉘고, 한자(히라가나)는 위에 한자 읽기(후리가나)로 표시됩니다.
-            </p>
-            {pasteNotice && (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400">{pasteNotice}</p>
-            )}
-          </div>
 
-          {voiceNotice && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              {voiceNotice}
-            </p>
+              {voiceNotice && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                  {voiceNotice}
+                </p>
+              )}
+            </>
           )}
 
           {hasJapanese ? (
@@ -533,45 +772,58 @@ function CustomEntryDialog({
           <div className="space-y-4 border-t border-neutral-100 pt-3 dark:border-neutral-800">
             <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">선택 입력</p>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="custom-entry-pron"
-                  className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
-                >
-                  발음 / 읽기 <span className="text-xs font-normal text-neutral-500">(선택)</span>
-                </label>
-                <button
-                  type="button"
-                  disabled={!hasJapanese}
-                  onClick={handleAutoFillPronunciation}
-                  className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                >
-                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  발음 자동 채우기
-                </button>
+            {activeTab === 'direct' && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="custom-entry-pron"
+                    className="block text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  >
+                    발음 / 읽기 <span className="text-xs font-normal text-neutral-500">(선택)</span>
+                  </label>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={koPron.length === 0}
+                      onClick={handleClearPronunciation}
+                      className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    >
+                      <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      지우기
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasJapanese}
+                      onClick={handleAutoFillPronunciation}
+                      className="inline-flex min-h-7 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      발음 자동 채우기
+                    </button>
+                  </div>
+                </div>
+                <input
+                  id="custom-entry-pron"
+                  type="text"
+                  value={koPron}
+                  onPaste={(event) => handleSmartPaste(event, koPron, setKoPron)}
+                  onChange={(event) => {
+                    setKoPron(event.target.value);
+                    if (pronNotice) setPronNotice(null);
+                    if (pasteNotice) setPasteNotice(null);
+                  }}
+                  placeholder="예: 오미즈오 모-잇파이 쿠다사이 (또는 일본어 읽기)"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
+                />
+                {pronNotice ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">{pronNotice}</p>
+                ) : (
+                  <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                    한국어 발음(장음 -)이나 일본어 읽기를 자유롭게 적거나 비워 둘 수 있습니다.
+                  </p>
+                )}
               </div>
-              <input
-                id="custom-entry-pron"
-                type="text"
-                value={koPron}
-                onPaste={(event) => handleSmartPaste(event, koPron, setKoPron)}
-                onChange={(event) => {
-                  setKoPron(event.target.value);
-                  if (pronNotice) setPronNotice(null);
-                  if (pasteNotice) setPasteNotice(null);
-                }}
-                placeholder="예: 오미즈오 모-잇파이 쿠다사이 (또는 일본어 읽기)"
-                className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
-              />
-              {pronNotice ? (
-                <p className="text-xs text-amber-700 dark:text-amber-400">{pronNotice}</p>
-              ) : (
-                <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-                  한국어 발음(장음 -)이나 일본어 읽기를 자유롭게 적거나 비워 둘 수 있습니다.
-                </p>
-              )}
-            </div>
+            )}
 
             <div className="space-y-1.5">
               <label
