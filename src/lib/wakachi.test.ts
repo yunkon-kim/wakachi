@@ -3,6 +3,7 @@ import type { Chunk, Phrase } from '@/types/phrase';
 import {
   findSwappableChunkIndex,
   getChunkSpeechText,
+  getOrderedSwapChips,
   hasSwaps,
   joinKoreanPronunciation,
   joinPlainJapanese,
@@ -122,5 +123,70 @@ describe('wakachi helpers', () => {
     expect(resolved.chunks[0].pauseAfter).toBe(true);
     expect(resolved.chunks[0].swapBaseLabel).toBe('고수');
     expect(joinPlainJapanese(resolved.chunks)).toBe('わさびは抜いてください。');
+  });
+
+  it('orders swap chips naturally while preserving base selection as null', () => {
+    const makeSwap = (label: string) => ({
+      label,
+      jp: label,
+      kana: 'かな',
+      koPron: label,
+      ko: label,
+    });
+
+    const people = getOrderedSwapChips({
+      swapBaseLabel: '2명',
+      swaps: ['1명', '3명', '4명', '5명', '6명', '7명', '8명', '9명', '10명'].map(makeSwap),
+    });
+    expect(people.map((c) => c.label)).toEqual([
+      '1명',
+      '2명',
+      '3명',
+      '4명',
+      '5명',
+      '6명',
+      '7명',
+      '8명',
+      '9명',
+      '10명',
+    ]);
+    expect(people[0]).toEqual({ label: '1명', swapIndex: 0 });
+    expect(people[1]).toEqual({ label: '2명', swapIndex: null });
+    expect(people[9]).toEqual({ label: '10명', swapIndex: 8 });
+
+    const stay = getOrderedSwapChips({
+      swapBaseLabel: '3박 4일',
+      swaps: ['1박 2일', '2박 3일', '4박 5일', '5박 6일', '1주일'].map(makeSwap),
+    });
+    expect(stay.map((c) => c.label)).toEqual([
+      '1박 2일',
+      '2박 3일',
+      '3박 4일',
+      '4박 5일',
+      '5박 6일',
+      '1주일',
+    ]);
+    expect(stay[2]).toEqual({ label: '3박 4일', swapIndex: null });
+
+    const weekdays = getOrderedSwapChips({
+      swapBaseLabel: '화요일',
+      swaps: ['월요일', '수요일', '목요일', '금요일'].map(makeSwap),
+    });
+    expect(weekdays.map((c) => c.label)).toEqual(['월요일', '화요일', '수요일', '목요일', '금요일']);
+    expect(weekdays[1].swapIndex).toBeNull();
+
+    const timeOfDay = getOrderedSwapChips({
+      swapBaseLabel: '낮',
+      swaps: ['아침', '저녁'].map(makeSwap),
+    });
+    expect(timeOfDay.map((c) => c.label)).toEqual(['아침', '낮', '저녁']);
+    expect(timeOfDay[1].swapIndex).toBeNull();
+
+    const unordered = getOrderedSwapChips({
+      swapBaseLabel: '고수',
+      swaps: ['파', '와사비'].map(makeSwap),
+    });
+    expect(unordered.map((c) => c.label)).toEqual(['고수', '파', '와사비']);
+    expect(unordered[0].swapIndex).toBeNull();
   });
 });
