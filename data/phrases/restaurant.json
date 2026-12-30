@@ -244,16 +244,127 @@
       "situation": "시설 문의",
       "ko": "화장실은 어디인가요?",
       "chunks": [
-        { "jp": "お手洗いは", "kana": "おてあらいは", "koPron": "오테아라이와", "gloss": "화장실은", "pauseAfter": true },
+        {
+          "jp": "お手洗いは",
+          "kana": "おてあらいは",
+          "koPron": "오테아라이와",
+          "gloss": "화장실은",
+          "pauseAfter": true,
+          "swapBaseLabel": "정중",
+          "swaps": [
+            { "label": "간단", "jp": "トイレは", "kana": "といれは", "koPron": "토이레와", "gloss": "화장실은", "ko": "화장실은 어디인가요? (간단)" }
+          ]
+        },
         { "jp": "どこですか？", "kana": "どこですか？", "koPron": "도코데스카", "gloss": "어디인가요?" }
       ],
       "tip": "トイレ(토이레)도 통하지만 식당이나 비즈니스 자리에서는 お手洗い(오테아라이)가 훨씬 정중합니다.",
       "keywords": ["화장실", "오테아라이", "토이레", "시설", "식당", "お手洗い"],
       "politeness": "polite",
       "essential": true,
-      "showToStaff": false,
+      "showToStaff": true,
       "tripTypes": ["casual", "business"],
       "addedAt": "2026-12-29"
+    },
+    {
+      "id": "rest-how-long-wait",
+      "situation": "입장/웨이팅",
+      "ko": "얼마나 기다려야 하나요?",
+      "chunks": [
+        { "jp": "どのくらい", "kana": "どのくらい", "koPron": "도노쿠라이", "gloss": "얼마나" },
+        { "jp": "待ちますか？", "kana": "まちますか？", "koPron": "마치마스카", "gloss": "기다리나요?" }
+      ],
+      "tip": "줄이 긴 인기 식당 앞에서 대략적인 대기 시간을 확인할 때 씁니다. 30分ぐらい(산줏푼 구라이, 30분 정도)처럼 답해 줍니다.",
+      "keywords": ["웨이팅", "대기", "기다려", "시간", "줄", "맛집", "待ちます"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
+    },
+    {
+      "id": "rest-iced-or-hot",
+      "situation": "카페/음료",
+      "ko": "아이스로 부탁드립니다.",
+      "chunks": [
+        {
+          "jp": "アイスで",
+          "kana": "あいすで",
+          "koPron": "아이스데",
+          "gloss": "아이스로",
+          "pauseAfter": true,
+          "swapBaseLabel": "아이스",
+          "swaps": [
+            { "label": "따뜻한 걸로", "jp": "ホットで", "kana": "ほっとで", "koPron": "홋토데", "gloss": "따뜻한 걸로", "ko": "따뜻한 걸로 부탁드립니다." }
+          ]
+        },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "카페에서 커피나 차를 주문하면 직원이 ホットか アイスか(홋토카 아이스카, 따뜻한 것과 차가운 것 중 어느 쪽인지) 자주 물어봅니다.",
+      "keywords": ["아이스", "핫", "따뜻한", "차가운", "커피", "카페", "음료", "アイス", "ホット"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
+    },
+    {
+      "id": "rest-no-ice",
+      "situation": "카페/음료 조절",
+      "ko": "얼음 빼 주세요.",
+      "chunks": [
+        {
+          "jp": "氷なしで",
+          "kana": "こおりなしで",
+          "koPron": "코-리나시데",
+          "gloss": "얼음 없이",
+          "pauseAfter": true,
+          "swapBaseLabel": "얼음 빼기",
+          "swaps": [
+            { "label": "얼음 적게", "jp": "氷少なめで", "kana": "こおりすくなめで", "koPron": "코-리스쿠나메데", "gloss": "얼음 적게", "ko": "얼음 적게 넣어 주세요." }
+          ]
+        },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "일본 식당과 카페는 음료에 얼음을 넉넉히 넣는 편입니다. 차가운 음료가 부담스러울 때 氷なしで(코-리나시데)나 氷少なめで(코-리스쿠나메데)로 조절하세요.",
+      "keywords": ["얼음", "빼주세요", "적게", "음료", "카페", "코리", "氷"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
+    },
+    {
+      "id": "rest-very-delicious",
+      "situation": "식사 감상",
+      "ko": "정말 맛있어요!",
+      "chunks": [
+        { "jp": "とても", "kana": "とても", "koPron": "토테모", "gloss": "정말" },
+        { "jp": "おいしいです！", "kana": "おいしいです！", "koPron": "오이시-데스", "gloss": "맛있어요" }
+      ],
+      "tip": "계산하거나 음식을 받을 때 웃으며 한마디 건네면 주인이나 직원이 무척 기뻐합니다.",
+      "keywords": ["맛있어요", "맛있다", "칭찬", "오이시", "식당", "おいしい"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
+    },
+    {
+      "id": "rest-charging-seat",
+      "situation": "카페/편의",
+      "ko": "충전할 수 있는 자리가 있나요?",
+      "chunks": [
+        { "jp": "充電できる", "kana": "じゅうでんできる", "koPron": "주-덴데키루", "gloss": "충전할 수 있는" },
+        { "jp": "席は", "kana": "せきは", "koPron": "세키와", "gloss": "자리는", "pauseAfter": true },
+        { "jp": "ありますか？", "kana": "ありますか？", "koPron": "아리마스카", "gloss": "있나요?" }
+      ],
+      "tip": "여행 중 지도와 검색으로 배터리가 급할 때 카페나 패밀리 레스토랑에서 콘센트 좌석을 찾을 때 씁니다. コンセント(콘센토)라는 단어도 잘 통합니다.",
+      "keywords": ["충전", "배터리", "콘센트", "자리", "카페", "주덴", "充電"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-30"
     }
   ]
 }
