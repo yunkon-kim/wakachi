@@ -172,6 +172,23 @@
       "showToStaff": true,
       "tripTypes": ["business"],
       "addedAt": "2026-12-29"
+    },
+    {
+      "id": "hotel-no-cleaning-today",
+      "situation": "객실/연박",
+      "ko": "오늘은 객실 청소 괜찮습니다.",
+      "chunks": [
+        { "jp": "今日は", "kana": "きょうは", "koPron": "쿄-와", "speechText": "きょうは", "gloss": "오늘은" },
+        { "jp": "掃除は", "kana": "そうじは", "koPron": "소-지와", "gloss": "청소는", "pauseAfter": true },
+        { "jp": "大丈夫です。", "kana": "だいじょうぶです。", "koPron": "다이조-부데스", "gloss": "괜찮습니다" }
+      ],
+      "tip": "연박할 때 외출 전 프런트에 말하거나 청소 카드 안내와 함께 활용합니다. 수건만 필요하다면 앞에 タオルだけ(타오루다케, 수건만)를 덧붙이세요.",
+      "keywords": ["청소", "연박", "괜찮습니다", "객실", "호텔", "掃除"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
     }
   ]
 }

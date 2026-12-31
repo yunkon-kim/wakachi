@@ -224,6 +224,22 @@
       "showToStaff": false,
       "tripTypes": ["casual", "business"],
       "addedAt": "2026-12-30"
+    },
+    {
+      "id": "trans-excuse-passing",
+      "situation": "이동/만원 전철",
+      "ko": "잠시 지나가겠습니다.",
+      "chunks": [
+        { "jp": "すみません、", "kana": "すみません、", "koPron": "스미마센", "gloss": "실례합니다", "pauseAfter": true },
+        { "jp": "通ります。", "kana": "とおります。", "koPron": "토-리마스", "speechText": "とおります。", "gloss": "지나가겠습니다" }
+      ],
+      "tip": "만원 전철, 좁은 상점 통로, 에스컬레이터에서 앞사람을 지나갈 때 짧게 건네면 부드럽게 길을 비켜 줍니다.",
+      "keywords": ["지나갈게요", "지나가겠습니다", "실례합니다", "만원전철", "통로", "토오리마스", "通ります"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
     }
   ]
 }
