@@ -54,7 +54,7 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
           { id: 'count-7', ko: '7개', jp: 'ななつ', kana: 'ななつ', koPron: '나나츠' },
           { id: 'count-8', ko: '8개', jp: 'やっつ', kana: 'やっつ', koPron: '얏츠' },
           { id: 'count-9', ko: '9개', jp: 'ここのつ', kana: 'ここのつ', koPron: '코코노츠' },
-          { id: 'count-10', ko: '10개', jp: 'とお', kana: 'とお', koPron: '토-' },
+          { id: 'count-10', ko: '10개', jp: 'とお', kana: 'とお', koPron: '토-', note: 'つ 없음' },
         ],
       },
     ],
@@ -91,7 +91,7 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
   {
     id: 'time',
     label: '시간/분',
-    tip: '4시(요지), 7시(시치지), 9시(쿠지)는 기본 숫자와 다르게 읽습니다. "7시 반"은 七時 半(시치지 한)이라고 말합니다.',
+    tip: '4시(요지), 7시(시치지), 9시(쿠지)와 1, 3, 4, 6, 8, 10분(ぷん)은 불규칙 발음입니다. "7시 반"은 七時 半(시치지 한)이라고 말합니다.',
     sections: [
       {
         title: '시 (몇 시)',
@@ -109,8 +109,13 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
       {
         title: '분 / 반',
         items: [
+          { id: 'min-1', ko: '1분', jp: '一分', kana: 'いっぷん', koPron: '잇푼', note: '불규칙' },
+          { id: 'min-3', ko: '3분', jp: '三分', kana: 'さんぷん', koPron: '산푼', note: '불규칙' },
+          { id: 'min-4', ko: '4분', jp: '四分', kana: 'よんぷん', koPron: '욘푼', note: '불규칙' },
           { id: 'min-5', ko: '5분', jp: '五分', kana: 'ごふん', koPron: '고훈' },
-          { id: 'min-10', ko: '10분', jp: '十分', kana: 'じゅっぷん', koPron: '줏푼' },
+          { id: 'min-6', ko: '6분', jp: '六分', kana: 'ろっぷん', koPron: '롯푼', note: '불규칙' },
+          { id: 'min-8', ko: '8분', jp: '八分', kana: 'はっぷん', koPron: '핫푼', note: '불규칙' },
+          { id: 'min-10', ko: '10분', jp: '十分', kana: 'じゅっぷん', koPron: '줏푼', note: '불규칙' },
           { id: 'min-15', ko: '15분', jp: '十五分', kana: 'じゅうごふん', koPron: '주-고훈' },
           { id: 'min-30', ko: '30분 (반)', jp: '半', kana: 'はん', koPron: '한' },
         ],
@@ -120,12 +125,12 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
   {
     id: 'days',
     label: '날짜/요일',
-    tip: '1일~10일과 14일(주-욧카), 20일(하츠카), 24일(니주-욧카)만 고유 읽기를 쓰고, 나머지 날짜는 "숫자 + 日(니치)"로 읽습니다. 비즈니스 일정에서는 요일 앞 글자(月/火/水/木/金)와 午前(고젠, 오전), 午後(고고, 오후)를 자주 조합합니다.',
+    tip: '1일(츠이타치)은 예외 읽기이고, 2일~10일(~か)과 14일(주-욧카), 20일(하츠카), 24일(니주-욧카)은 고유 읽기를 씁니다. 나머지 날짜는 "숫자 + 日(니치)"로 읽습니다.',
     sections: [
       {
         title: '날짜 (1일~10일, 고유 읽기)',
         items: [
-          { id: 'date-1', ko: '1일', jp: '1日', kana: 'ついたち', koPron: '츠이타치', note: '불규칙' },
+          { id: 'date-1', ko: '1일', jp: '1日', kana: 'ついたち', koPron: '츠이타치', note: 'か 없음' },
           { id: 'date-2', ko: '2일', jp: '2日', kana: 'ふつか', koPron: '후츠카' },
           { id: 'date-3', ko: '3일', jp: '3日', kana: 'みっか', koPron: '밋카' },
           { id: 'date-4', ko: '4일', jp: '4日', kana: 'よっか', koPron: '욧카' },
