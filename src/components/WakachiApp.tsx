@@ -588,25 +588,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
     addCustomEntry(input);
   }
 
-  function handleSaveManyCustomEntries(inputs: CustomEntryInput[]): number {
-    let added = 0;
-    // Add from last to first because addCustomEntry prepends new entries.
-    for (let i = inputs.length - 1; i >= 0; i -= 1) {
-      const item = inputs[i];
-      if (!item.ko.trim() || !item.jp.trim()) {
-        continue;
-      }
-      addCustomEntry({
-        ko: item.ko.trim(),
-        jp: item.jp.trim(),
-        koPron: (item.koPron ?? '').trim(),
-        note: (item.note ?? '').trim(),
-      });
-      added += 1;
-    }
-    return added;
-  }
-
   function handleImportBackupText(raw: string): { ok: boolean; message: string } {
     const parsed = parseNotebookBackup(raw);
     if (!parsed.ok) {
@@ -1648,7 +1629,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         isOnline={isOnline}
         onClose={() => setEntryModal({ open: false, editing: null })}
         onSave={handleSaveCustomEntry}
-        onSaveMany={handleSaveManyCustomEntries}
       />
 
       <QuizModal
