@@ -1,7 +1,19 @@
 'use client';
 
-import { Mic, Scissors, Sparkles, Square, Volume2, X } from 'lucide-react';
 import {
+  Camera,
+  ImagePlus,
+  Loader2,
+  Mic,
+  RotateCcw,
+  Scissors,
+  Sparkles,
+  Square,
+  Volume2,
+  X,
+} from 'lucide-react';
+import {
+  type ChangeEvent,
   type ClipboardEvent,
   type FormEvent,
   useEffect,
@@ -16,6 +28,15 @@ import {
   type CustomEntry,
   type CustomEntryInput,
 } from '@/lib/customEntries';
+import {
+  extractTextFromImage,
+  isOcrModelReady,
+  type OcrCandidatePair,
+  type OcrPairParseResult,
+  type OcrProgress,
+  parseOcrCandidatePairs,
+  warmOcrWorker,
+} from '@/lib/imageOcr';
 import {
   autoSpaceJapanese,
   cleanPastedLine,
@@ -72,6 +93,7 @@ export interface CustomEntryModalProps {
   isOnline?: boolean;
   onClose: () => void;
   onSave: (input: CustomEntryInput, editingId: string | null) => void;
+  onSaveMany?: (inputs: CustomEntryInput[]) => number;
 }
 
 export function CustomEntryModal({
@@ -82,6 +104,7 @@ export function CustomEntryModal({
   isOnline = true,
   onClose,
   onSave,
+  onSaveMany,
 }: CustomEntryModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -113,6 +136,7 @@ export function CustomEntryModal({
         onClose();
       }}
       onSave={onSave}
+      onSaveMany={onSaveMany}
     />
   );
 }
@@ -124,6 +148,7 @@ interface CustomEntryDialogProps {
   isOnline: boolean;
   onClose: () => void;
   onSave: (input: CustomEntryInput, editingId: string | null) => void;
+  onSaveMany?: (inputs: CustomEntryInput[]) => number;
 }
 
 function CustomEntryDialog({
@@ -133,6 +158,7 @@ function CustomEntryDialog({
   isOnline,
   onClose,
   onSave,
+  onSaveMany,
 }: CustomEntryDialogProps) {
   const [activeTab, setActiveTab] = useState<EntryTab>(() =>
     readInitialEntryTab(Boolean(editingEntry))
@@ -150,8 +176,28 @@ function CustomEntryDialog({
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [listeningField, setListeningField] = useState<'ko' | 'jp' | null>(null);
   const [savedCount, setSavedCount] = useState(0);
+  const [pendingOcrImage, setPendingOcrImage] = useState<{
+    file: File;
+    previewUrl: string;
+  } | null>(null);
+  const [ocrRunning, setOcrRunning] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
+  const [ocrBackupText, setOcrBackupText] = useState<string | null>(null);
+  const [ocrReview, setOcrReview] = useState<OcrPairParseResult | null>(null);
+  const [selectedOcrPairIds, setSelectedOcrPairIds] = useState<string[]>([]);
+  const [batchNotice, setBatchNotice] = useState<string | null>(null);
+  const [webcamOpen, setWebcamOpen] = useState(false);
+  const [webcamStarting, setWebcamStarting] = useState(false);
 
   const voiceSessionRef = useRef<{ stop: () => void } | null>(null);
+  const ocrAbortRef = useRef<AbortController | null>(null);
+  const webcamStreamRef = useRef<MediaStream | null>(null);
+  const webcamVideoRef = useRef<HTMLVideoElement | null>(null);
+  const webcamReqIdRef = useRef(0);
+  const mountedRef = useRef(true);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const koInputRef = useRef<HTMLInputElement | null>(null);
   const smartTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -162,11 +208,46 @@ function CustomEntryDialog({
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       voiceSessionRef.current?.stop();
       voiceSessionRef.current = null;
+      ocrAbortRef.current?.abort();
+      ocrAbortRef.current = null;
+      if (webcamStreamRef.current) {
+        for (const track of webcamStreamRef.current.getTracks()) {
+          track.stop();
+        }
+        webcamStreamRef.current = null;
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!webcamOpen) return;
+    const video = webcamVideoRef.current;
+    const stream = webcamStreamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    void video.play().catch(() => {
+      // Autoplay fallback ignored for muted inline camera preview.
+    });
+  }, [webcamOpen]);
+
+  useEffect(() => {
+    if (!pendingOcrImage) return;
+    const url = pendingOcrImage.previewUrl;
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [pendingOcrImage]);
+
+  useEffect(() => {
+    if (activeTab === 'smart' && isOcrModelReady()) {
+      warmOcrWorker();
+    }
+  }, [activeTab]);
 
   const hasJapanese = jp.trim().length > 0;
   const previewChunks = hasJapanese ? buildChunksFromCustomEntry({ jp, koPron }) : [];
@@ -252,6 +333,7 @@ function CustomEntryDialog({
   function handleSwitchTab(nextTab: EntryTab) {
     if (nextTab === activeTab) return;
     stopActiveVoice();
+    stopWebcam();
     if (nextTab === 'smart') {
       // Populate textarea from current fields without overwriting manual koPron edits.
       setSmartText([jp.trim(), ko.trim()].filter(Boolean).join('\n'));
@@ -287,7 +369,318 @@ function CustomEntryDialog({
     setError(null);
     setPronNotice(null);
     setPasteNotice(null);
+    setOcrError(null);
+    setOcrBackupText(null);
+    setOcrReview(null);
+    setSelectedOcrPairIds([]);
+    setBatchNotice(null);
     smartTextareaRef.current?.focus();
+  }
+
+  function applySingleOcrPair(pair: OcrCandidatePair) {
+    const combined = [pair.jp, pair.ko].filter(Boolean).join('\n');
+    if (smartText.trim().length > 0 && smartText !== combined) {
+      setOcrBackupText(smartText);
+    }
+    setSmartText(combined);
+    setKo(pair.ko);
+    setJp(pair.jp);
+    setKoPron(pair.koPron);
+    setError(null);
+    setPronNotice(null);
+    setPasteNotice(null);
+    setOcrReview(null);
+    setSelectedOcrPairIds([]);
+  }
+
+  function handleToggleOcrPair(id: string) {
+    setSelectedOcrPairIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function handleToggleAllOcrPairs() {
+    if (!ocrReview) return;
+    const allSelected = selectedOcrPairIds.length === ocrReview.pairs.length;
+    setSelectedOcrPairIds(allSelected ? [] : ocrReview.pairs.map((pair) => pair.id));
+  }
+
+  function handleApplySelectedOcrPairs() {
+    if (!ocrReview) return;
+    const selected = ocrReview.pairs.filter((pair) => selectedOcrPairIds.includes(pair.id));
+    if (selected.length === 0) return;
+
+    if (selected.length === 1) {
+      applySingleOcrPair(selected[0]);
+      setBatchNotice(null);
+      return;
+    }
+
+    if (editingEntry || !onSaveMany) {
+      return;
+    }
+
+    const added = onSaveMany(
+      selected.map((pair) => ({
+        ko: pair.ko,
+        jp: pair.jp,
+        koPron: pair.koPron,
+        note: note.trim(),
+      }))
+    );
+    if (added > 0) {
+      if (!editingEntry) {
+        writePreferredEntryTab(activeTab);
+      }
+      setSavedCount((prev) => prev + added);
+      setBatchNotice(`${added}개 표현을 내 표현에 추가했습니다.`);
+    }
+    setOcrReview(null);
+    setSelectedOcrPairIds([]);
+  }
+
+  function handleUseRawOcrText() {
+    if (!ocrReview) return;
+    const rawText = ocrReview.rawText;
+    if (smartText.trim().length > 0 && smartText !== rawText) {
+      setOcrBackupText(smartText);
+    }
+    setOcrReview(null);
+    setSelectedOcrPairIds([]);
+    setBatchNotice(null);
+    handleSmartTextChange(rawText);
+  }
+
+  function cancelOcr() {
+    ocrAbortRef.current?.abort();
+    ocrAbortRef.current = null;
+    setOcrRunning(false);
+    setOcrProgress(null);
+  }
+
+  async function runOcrOnFile(file: File) {
+    ocrAbortRef.current?.abort();
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+
+    setOcrRunning(true);
+    setOcrError(null);
+    setOcrProgress({ status: '이미지 정리 중...', progress: 0.05 });
+
+    try {
+      const text = await extractTextFromImage(file, {
+        signal: controller.signal,
+        onProgress: (next) => {
+          if (!controller.signal.aborted) {
+            setOcrProgress(next);
+          }
+        },
+      });
+      if (controller.signal.aborted) return;
+
+      if (!text) {
+        setOcrError(
+          '사진에서 글자를 찾지 못했습니다. 글자가 더 선명하게 보이도록 찍거나 확대해 주세요.'
+        );
+        return;
+      }
+
+      setPendingOcrImage(null);
+      setBatchNotice(null);
+      const parsed = parseOcrCandidatePairs(text);
+
+      // Fast path: 1 clean pair with no surrounding noise fills smart input directly.
+      if (parsed.pairs.length === 1 && parsed.ignoredLines.length === 0) {
+        applySingleOcrPair(parsed.pairs[0]);
+        return;
+      }
+
+      // Multi-sentence or noisy capture: let the user pick which candidate pairs to add.
+      if (parsed.pairs.length >= 2 || (parsed.pairs.length === 1 && parsed.ignoredLines.length > 0)) {
+        setOcrReview(parsed);
+        setSelectedOcrPairIds(parsed.pairs.map((pair) => pair.id));
+        return;
+      }
+
+      // Fallback: no clear JP/KO pairs found, paste raw recognized text for manual editing.
+      setOcrReview(null);
+      setSelectedOcrPairIds([]);
+      if (smartText.trim().length > 0 && smartText !== text) {
+        setOcrBackupText(smartText);
+      }
+      handleSmartTextChange(text);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      setOcrError(
+        '사진 인식 중 문제가 발생했습니다. 네트워크 연결이나 이미지를 확인해 주세요.'
+      );
+    } finally {
+      if (ocrAbortRef.current === controller) {
+        ocrAbortRef.current = null;
+      }
+      setOcrRunning(false);
+      setOcrProgress(null);
+    }
+  }
+
+  function stopWebcam() {
+    webcamReqIdRef.current += 1;
+    if (webcamStreamRef.current) {
+      for (const track of webcamStreamRef.current.getTracks()) {
+        track.stop();
+      }
+      webcamStreamRef.current = null;
+    }
+    if (mountedRef.current) {
+      if (webcamVideoRef.current) {
+        webcamVideoRef.current.srcObject = null;
+      }
+      setWebcamOpen(false);
+      setWebcamStarting(false);
+    }
+  }
+
+  function handleSelectedOcrFile(file: File) {
+    setOcrError(null);
+    if (isOcrModelReady()) {
+      setPendingOcrImage(null);
+      void runOcrOnFile(file);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setPendingOcrImage({ file, previewUrl });
+  }
+
+  function handleOcrFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    stopWebcam();
+    handleSelectedOcrFile(file);
+  }
+
+  async function handleCameraButtonClick() {
+    setOcrError(null);
+
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+
+    if (isCoarsePointer) {
+      cameraInputRef.current?.click();
+      return;
+    }
+
+    if (webcamOpen) {
+      stopWebcam();
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setOcrError('이 브라우저에서는 카메라 촬영을 지원하지 않습니다. 사진 선택을 이용해 주세요.');
+      return;
+    }
+
+    const reqId = webcamReqIdRef.current + 1;
+    webcamReqIdRef.current = reqId;
+    setWebcamStarting(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+
+      if (!mountedRef.current || webcamReqIdRef.current !== reqId) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        return;
+      }
+
+      webcamStreamRef.current = stream;
+      setWebcamStarting(false);
+      setWebcamOpen(true);
+    } catch (err) {
+      if (!mountedRef.current || webcamReqIdRef.current !== reqId) {
+        return;
+      }
+      setWebcamStarting(false);
+      const errorName = err instanceof Error ? err.name : '';
+      if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') {
+        setOcrError(
+          '카메라 권한이 거부되었습니다. 브라우저 설정에서 허용하거나 사진 선택을 이용해 주세요.'
+        );
+      } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
+        setOcrError('연결된 카메라를 찾지 못했습니다. 사진 선택을 이용해 주세요.');
+      } else {
+        setOcrError(
+          '카메라를 열지 못했습니다. 다른 앱에서 사용 중인지 확인하거나 사진 선택을 이용해 주세요.'
+        );
+      }
+    }
+  }
+
+  function handleCaptureWebcamFrame() {
+    const video = webcamVideoRef.current;
+    if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
+      setOcrError('카메라 화면을 준비 중입니다. 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      stopWebcam();
+      setOcrError('촬영 이미지를 처리하지 못했습니다. 사진 선택을 이용해 주세요.');
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      stopWebcam();
+      if (!blob) {
+        setOcrError('촬영 이미지를 저장하지 못했습니다. 다시 시도해 주세요.');
+        return;
+      }
+      const file = new File([blob], 'webcam-capture.png', { type: 'image/png' });
+      handleSelectedOcrFile(file);
+    }, 'image/png');
+  }
+
+  function handleConfirmOcrDownload() {
+    if (!pendingOcrImage) return;
+    if (!isOnline && !isOcrModelReady()) {
+      setOcrError(
+        '최초 1회 글자 인식 데이터(약 5MB)를 내려받으려면 인터넷 연결이 필요합니다.'
+      );
+      return;
+    }
+    const file = pendingOcrImage.file;
+    void runOcrOnFile(file);
+  }
+
+  function handleCancelPendingOcr() {
+    cancelOcr();
+    setPendingOcrImage(null);
+    setOcrError(null);
+  }
+
+  function handleRestoreOcrBackup() {
+    if (ocrBackupText === null) return;
+    const restored = ocrBackupText;
+    setOcrBackupText(null);
+    handleSmartTextChange(restored);
   }
 
   function handleClearPronunciation() {
@@ -343,6 +736,9 @@ function CustomEntryDialog({
       setPronNotice(null);
       setPasteNotice(null);
       setVoiceNotice(null);
+      setOcrReview(null);
+      setSelectedOcrPairIds([]);
+      setBatchNotice(null);
       if (activeTab === 'smart') {
         smartTextareaRef.current?.focus();
       } else {
@@ -360,6 +756,11 @@ function CustomEntryDialog({
 
   function handleClose() {
     stopActiveVoice();
+    stopWebcam();
+    cancelOcr();
+    setOcrReview(null);
+    setSelectedOcrPairIds([]);
+    setBatchNotice(null);
     onClose();
   }
 
@@ -459,18 +860,284 @@ function CustomEntryDialog({
                     비우기
                   </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleOcrFileChange}
+                  />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={handleOcrFileChange}
+                  />
+                  <button
+                    type="button"
+                    disabled={ocrRunning}
+                    onClick={() => {
+                      stopWebcam();
+                      photoInputRef.current?.click();
+                    }}
+                    className="inline-flex min-h-8 touch-manipulation items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    사진 선택
+                  </button>
+                  <button
+                    type="button"
+                    disabled={ocrRunning || webcamStarting}
+                    onClick={() => void handleCameraButtonClick()}
+                    className="inline-flex min-h-8 touch-manipulation items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  >
+                    {webcamStarting ? (
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    {webcamOpen ? '카메라 닫기' : '카메라 촬영'}
+                  </button>
+                  {ocrBackupText !== null && !ocrRunning && (
+                    <button
+                      type="button"
+                      onClick={handleRestoreOcrBackup}
+                      className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      이전 내용 되돌리기
+                    </button>
+                  )}
+                </div>
+
+                {webcamOpen && (
+                  <div className="space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
+                    <video
+                      ref={webcamVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="max-h-56 w-full rounded-md bg-black object-cover"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        글자 인식을 위해 비반전 화면으로 표시됩니다. 선명하게 맞춘 뒤 촬영해
+                        주세요.
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleCaptureWebcamFrame}
+                          className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-brand px-3 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                        >
+                          <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          촬영하기
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stopWebcam}
+                          className="inline-flex min-h-8 touch-manipulation items-center rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                        >
+                          닫기
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {pendingOcrImage && !ocrRunning && (() => {
+                  const needsNetworkForFirstOcr = !isOnline && !isOcrModelReady();
+                  return (
+                    <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/70 dark:bg-amber-950/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={pendingOcrImage.previewUrl}
+                        alt="선택한 사진 미리보기"
+                        className="h-14 w-14 shrink-0 rounded-md border border-amber-200/80 object-cover dark:border-amber-900"
+                      />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <p className="text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+                          {needsNetworkForFirstOcr
+                            ? '최초 1회 글자 인식 데이터(약 5MB)를 내려받으려면 인터넷 연결이 필요합니다. 연결 후 다시 시도해 주세요.'
+                            : '온디바이스 글자 인식을 위해 약 5MB 데이터를 최초 1회 다운로드한 뒤 읽습니다. 이후에는 바로 인식됩니다.'}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={needsNetworkForFirstOcr}
+                            onClick={handleConfirmOcrDownload}
+                            className="inline-flex min-h-7 touch-manipulation items-center rounded-md bg-brand px-2.5 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                          >
+                            확인하고 읽기
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCancelPendingOcr}
+                            className="inline-flex min-h-7 touch-manipulation items-center rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          >
+                            취소
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {ocrRunning && ocrProgress && (
+                  <div className="space-y-1.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-neutral-700 dark:text-neutral-200">
+                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand" aria-hidden="true" />
+                        {ocrProgress.status}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={cancelOcr}
+                        className="font-medium text-neutral-600 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100"
+                      >
+                        취소
+                      </button>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                      <div
+                        className="h-full rounded-full bg-brand transition-all duration-200"
+                        style={{ width: `${Math.max(5, Math.round(ocrProgress.progress * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {ocrError && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                    {ocrError}
+                  </p>
+                )}
+
+                {batchNotice && (
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {batchNotice}
+                  </p>
+                )}
+
+                {ocrReview && (
+                  <div className="space-y-2.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-950">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                        인식된 표현 {ocrReview.pairs.length}개
+                        {ocrReview.ignoredLines.length > 0 && (
+                          <span className="ml-1 font-normal text-neutral-500 dark:text-neutral-400">
+                            (주변 {ocrReview.ignoredLines.length}줄 제외)
+                          </span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleToggleAllOcrPairs}
+                        className="font-medium text-neutral-600 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100"
+                      >
+                        {selectedOcrPairIds.length === ocrReview.pairs.length
+                          ? '선택 해제'
+                          : '전체 선택'}
+                      </button>
+                    </div>
+
+                    <div className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+                      {ocrReview.pairs.map((pair) => {
+                        const checked = selectedOcrPairIds.includes(pair.id);
+                        return (
+                          <label
+                            key={pair.id}
+                            className={cn(
+                              'flex cursor-pointer items-start gap-2.5 rounded-md border px-2.5 py-2 text-xs transition-colors',
+                              checked
+                                ? 'border-brand bg-white dark:bg-neutral-900'
+                                : 'border-neutral-200 bg-white/60 dark:border-neutral-800 dark:bg-neutral-900/40'
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => handleToggleOcrPair(pair.id)}
+                              className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                            />
+                            <span className="min-w-0 flex-1 space-y-0.5">
+                              <span className="block break-words font-medium text-neutral-900 dark:text-neutral-100">
+                                {pair.ko}
+                              </span>
+                              <span className="block break-words text-neutral-700 dark:text-neutral-300">
+                                {pair.jp}
+                              </span>
+                              {pair.koPron && pair.koPron !== pair.jp && (
+                                <span className="block break-words text-neutral-500 dark:text-neutral-400">
+                                  {pair.koPron}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    {editingEntry && selectedOcrPairIds.length >= 2 && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        수정 중에는 1개만 선택해 입력창에 넣을 수 있습니다.
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={
+                          selectedOcrPairIds.length === 0 ||
+                          (Boolean(editingEntry) && selectedOcrPairIds.length >= 2)
+                        }
+                        onClick={handleApplySelectedOcrPairs}
+                        className="inline-flex min-h-8 touch-manipulation items-center rounded-md bg-brand px-2.5 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                      >
+                        {selectedOcrPairIds.length >= 2
+                          ? `선택한 ${selectedOcrPairIds.length}개 한 번에 추가`
+                          : '입력창에 넣기'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleUseRawOcrText}
+                        className="inline-flex min-h-8 touch-manipulation items-center rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                      >
+                        원문 그대로 붙여넣기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOcrReview(null);
+                          setSelectedOcrPairIds([]);
+                        }}
+                        className="inline-flex min-h-8 touch-manipulation items-center rounded-md px-2 py-1 text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                      >
+                        닫기
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <textarea
                   ref={smartTextareaRef}
                   id="custom-entry-smart"
                   rows={4}
                   value={smartText}
                   onChange={(event) => handleSmartTextChange(event.target.value)}
-                  placeholder={'しつこく聞（き）かれるのは嫌（いや）です。\n자꾸 질문을 받는 건 싫어요.'}
+                  placeholder={'これを一（ひと）つお願（ねが）いします。\n이거 하나 부탁드립니다.'}
                   className="w-full resize-none rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base leading-relaxed text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
                 />
                 <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
                   일본어와 한국어 뜻을 순서 상관없이 붙여 넣으면 자동으로 나뉩니다. 한자(히라가나)는
                   발음/읽기에도 그대로 들어갑니다.
+                </p>
+                <p className="text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
+                  팁: 아이폰(라이브 텍스트)이나 갤럭시(텍스트 추출)에서 복사해 붙여 넣으면 가장
+                  빠릅니다.
                 </p>
               </div>
 

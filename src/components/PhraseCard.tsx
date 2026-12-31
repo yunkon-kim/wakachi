@@ -10,9 +10,10 @@ import {
   Lightbulb,
   Maximize2,
   Plane,
+  Rabbit,
   Repeat2,
   Square,
-  Volume1,
+  Turtle,
   Volume2,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
@@ -111,11 +112,14 @@ export function PhraseCard({
   const activeReply = hasReplies ? replies[safeReplyIndex] : null;
   const replySpeechKey = `${phrase.id}:reply:${safeReplyIndex}`;
   const replySlowSpeechKey = `${phrase.id}:reply:${safeReplyIndex}:slow`;
+  const replyFastSpeechKey = `${phrase.id}:reply:${safeReplyIndex}:fast`;
   const isSpeakingReply = activeSpeechKey === replySpeechKey;
   const isSpeakingReplySlow = activeSpeechKey === replySlowSpeechKey;
+  const isSpeakingReplyFast = activeSpeechKey === replyFastSpeechKey;
 
   const normalSpeechKey = `${phrase.id}:normal`;
   const slowSpeechKey = `${phrase.id}:slow`;
+  const fastSpeechKey = `${phrase.id}:fast`;
   const chunkSpeechPrefix = `${phrase.id}:chunk:`;
   const activeChunkIndex =
     activeSpeechKey && activeSpeechKey.startsWith(chunkSpeechPrefix)
@@ -123,6 +127,7 @@ export function PhraseCard({
       : null;
   const isSpeakingNormal = activeSpeechKey === normalSpeechKey;
   const isSpeakingSlow = activeSpeechKey === slowSpeechKey;
+  const isSpeakingFast = activeSpeechKey === fastSpeechKey;
 
   async function handleCopy() {
     try {
@@ -203,6 +208,7 @@ export function PhraseCard({
   );
 
   const renderQuestionActions = (listenLabel: string, showBigTextButton: boolean) => {
+    const audioButtonClass = 'px-2.5 sm:px-3';
     const actionButtonClass = hasReplies ? 'px-2.5 sm:px-3.5' : undefined;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -212,7 +218,7 @@ export function PhraseCard({
               <Button
                 variant={isSpeakingNormal ? 'default' : 'outline'}
                 size="sm"
-                className={actionButtonClass}
+                className={audioButtonClass}
                 aria-pressed={isSpeakingNormal}
                 onClick={() => speakJapanese(normalSpeechKey, phrase.id, speechJapanese, 1.0)}
               >
@@ -231,7 +237,7 @@ export function PhraseCard({
               <Button
                 variant={isSpeakingSlow ? 'default' : 'outline'}
                 size="sm"
-                className={actionButtonClass}
+                className={audioButtonClass}
                 aria-pressed={isSpeakingSlow}
                 onClick={() => speakJapanese(slowSpeechKey, phrase.id, speechJapanese, 0.72)}
               >
@@ -242,8 +248,27 @@ export function PhraseCard({
                   </>
                 ) : (
                   <>
-                    <Volume1 className="h-4 w-4" aria-hidden="true" />
+                    <Turtle className="h-4 w-4" aria-hidden="true" />
                     천천히
+                  </>
+                )}
+              </Button>
+              <Button
+                variant={isSpeakingFast ? 'default' : 'outline'}
+                size="sm"
+                className={audioButtonClass}
+                aria-pressed={isSpeakingFast}
+                onClick={() => speakJapanese(fastSpeechKey, phrase.id, speechJapanese, 1.22)}
+              >
+                {isSpeakingFast ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    중지
+                  </>
+                ) : (
+                  <>
+                    <Rabbit className="h-4 w-4" aria-hidden="true" />
+                    빠르게
                   </>
                 )}
               </Button>
@@ -555,6 +580,7 @@ export function PhraseCard({
                     <Button
                       variant={isSpeakingReply ? 'default' : 'outline'}
                       size="sm"
+                      className="px-2.5 sm:px-3"
                       aria-pressed={isSpeakingReply}
                       onClick={() =>
                         speakJapanese(
@@ -580,6 +606,7 @@ export function PhraseCard({
                     <Button
                       variant={isSpeakingReplySlow ? 'default' : 'outline'}
                       size="sm"
+                      className="px-2.5 sm:px-3"
                       aria-pressed={isSpeakingReplySlow}
                       onClick={() =>
                         speakJapanese(
@@ -597,8 +624,34 @@ export function PhraseCard({
                         </>
                       ) : (
                         <>
-                          <Volume1 className="h-4 w-4" aria-hidden="true" />
+                          <Turtle className="h-4 w-4" aria-hidden="true" />
                           천천히
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant={isSpeakingReplyFast ? 'default' : 'outline'}
+                      size="sm"
+                      className="px-2.5 sm:px-3"
+                      aria-pressed={isSpeakingReplyFast}
+                      onClick={() =>
+                        speakJapanese(
+                          replyFastSpeechKey,
+                          phrase.id,
+                          joinSpeechJapanese(activeReply.chunks),
+                          1.22
+                        )
+                      }
+                    >
+                      {isSpeakingReplyFast ? (
+                        <>
+                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          중지
+                        </>
+                      ) : (
+                        <>
+                          <Rabbit className="h-4 w-4" aria-hidden="true" />
+                          빠르게
                         </>
                       )}
                     </Button>

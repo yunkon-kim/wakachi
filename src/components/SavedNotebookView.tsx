@@ -13,11 +13,12 @@ import {
   Maximize2,
   Pencil,
   Plus,
+  Rabbit,
   SlidersHorizontal,
   Square,
   Trash2,
+  Turtle,
   Upload,
-  Volume1,
   Volume2,
   X,
 } from 'lucide-react';
@@ -179,7 +180,7 @@ export function SavedNotebookView({
   function handleExportBackup() {
     const payload = buildNotebookBackup(bookmarkIds, customEntries);
     const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {
-      type: 'application/json',
+      type: 'application/octet-stream',
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -188,7 +189,10 @@ export function SavedNotebookView({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Delay revocation so mobile browsers (especially iOS Safari) finish saving from prompts.
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 10_000);
     recordBackupExport(customEntries, bookmarkIds);
     setStatusMessage({
       kind: 'ok',
@@ -525,6 +529,7 @@ export function CustomEntryCard({
   const isScaled = textScale === 'large';
   const normalSpeechKey = `${entry.id}:normal`;
   const slowSpeechKey = `${entry.id}:slow`;
+  const fastSpeechKey = `${entry.id}:fast`;
   const chunkSpeechPrefix = `${entry.id}:chunk:`;
   const activeChunkIndex =
     activeSpeechKey && activeSpeechKey.startsWith(chunkSpeechPrefix)
@@ -532,6 +537,7 @@ export function CustomEntryCard({
       : null;
   const isSpeakingNormal = activeSpeechKey === normalSpeechKey;
   const isSpeakingSlow = activeSpeechKey === slowSpeechKey;
+  const isSpeakingFast = activeSpeechKey === fastSpeechKey;
 
   async function handleCopy() {
     try {
@@ -695,6 +701,7 @@ export function CustomEntryCard({
                   <Button
                     variant={isSpeakingNormal ? 'default' : 'outline'}
                     size="sm"
+                    className="px-2.5 sm:px-3"
                     aria-pressed={isSpeakingNormal}
                     onClick={() => speakJapanese(normalSpeechKey, entry.id, speechJapanese, 1.0)}
                   >
@@ -713,6 +720,7 @@ export function CustomEntryCard({
                   <Button
                     variant={isSpeakingSlow ? 'default' : 'outline'}
                     size="sm"
+                    className="px-2.5 sm:px-3"
                     aria-pressed={isSpeakingSlow}
                     onClick={() => speakJapanese(slowSpeechKey, entry.id, speechJapanese, 0.72)}
                   >
@@ -723,8 +731,27 @@ export function CustomEntryCard({
                       </>
                     ) : (
                       <>
-                        <Volume1 className="h-4 w-4" aria-hidden="true" />
+                        <Turtle className="h-4 w-4" aria-hidden="true" />
                         천천히
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant={isSpeakingFast ? 'default' : 'outline'}
+                    size="sm"
+                    className="px-2.5 sm:px-3"
+                    aria-pressed={isSpeakingFast}
+                    onClick={() => speakJapanese(fastSpeechKey, entry.id, speechJapanese, 1.22)}
+                  >
+                    {isSpeakingFast ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        중지
+                      </>
+                    ) : (
+                      <>
+                        <Rabbit className="h-4 w-4" aria-hidden="true" />
+                        빠르게
                       </>
                     )}
                   </Button>
