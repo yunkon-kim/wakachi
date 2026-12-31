@@ -53,4 +53,25 @@ describe('cheatsheet data', () => {
       ])
     );
   });
+
+  it('marks irregular minute readings and exception badges accurately', () => {
+    const timeTab = CHEATSHEET_TABS.find((tab) => tab.id === 'time');
+    const timeItems = timeTab?.sections.flatMap((section) => section.items) ?? [];
+    for (const id of ['min-1', 'min-3', 'min-4', 'min-6', 'min-8', 'min-10']) {
+      expect(timeItems.find((item) => item.id === id)?.note).toBe('불규칙');
+    }
+    expect(timeItems.find((item) => item.id === 'min-5')?.note).toBeUndefined();
+
+    const peopleTab = CHEATSHEET_TABS.find((tab) => tab.id === 'people');
+    const count10 = peopleTab?.sections
+      .flatMap((section) => section.items)
+      .find((item) => item.id === 'count-10');
+    expect(count10?.note).toBe('つ 없음');
+
+    const daysTab = CHEATSHEET_TABS.find((tab) => tab.id === 'days');
+    const date1 = daysTab?.sections
+      .flatMap((section) => section.items)
+      .find((item) => item.id === 'date-1');
+    expect(date1?.note).toBe('か 없음');
+  });
 });
