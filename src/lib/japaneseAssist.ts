@@ -310,7 +310,7 @@ export interface SmartCustomEntryParseResult {
 
 const KANA_CHAR_PATTERN = /[\u3040-\u309f\u30a0-\u30ff]/;
 const HANGUL_CHAR_PATTERN = /[가-힣]/;
-const PRONUNCIATION_ENDING_PATTERN = /(데스|마스|카|사이|타|시타|센|요|네)$/;
+const PRONUNCIATION_ENDING_PATTERN = /(데스|마스|카|까|사이|타|시타|센|요|네)$/;
 
 function countMatches(text: string, pattern: RegExp): number {
   const globalPattern = new RegExp(pattern.source, 'g');
@@ -322,7 +322,7 @@ function hasInlineFurigana(text: string): boolean {
   return INLINE_FURIGANA_PATTERN.test(text);
 }
 
-function splitMixedSingleLine(line: string): string[] {
+export function splitMixedSingleLine(line: string): string[] {
   const hasJa = KANA_CHAR_PATTERN.test(line) || KANJI_PATTERN.test(line);
   const hasKo = HANGUL_CHAR_PATTERN.test(line);
   if (!hasJa || !hasKo) {
@@ -384,7 +384,7 @@ function classifySmartLine(line: string): 'jp' | 'ko' {
     : 'ko';
 }
 
-function looksLikeKoreanPronunciation(line: string): boolean {
+export function looksLikeKoreanPronunciation(line: string): boolean {
   const trimmed = line.trim();
   if (!trimmed) {
     return false;

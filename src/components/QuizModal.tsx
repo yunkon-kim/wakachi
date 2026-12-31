@@ -5,7 +5,7 @@ import {
   GraduationCap,
   RotateCcw,
   Square,
-  Volume1,
+  Turtle,
   Volume2,
   X,
 } from 'lucide-react';
@@ -501,7 +501,7 @@ function QuizDialog({
                           </>
                         ) : (
                           <>
-                            <Volume1 className="h-4 w-4" aria-hidden="true" />
+                            <Turtle className="h-4 w-4" aria-hidden="true" />
                             천천히
                           </>
                         )}
@@ -559,7 +559,7 @@ function QuizDialog({
                           </>
                         ) : (
                           <>
-                            <Volume1 className="h-4 w-4" aria-hidden="true" />
+                            <Turtle className="h-4 w-4" aria-hidden="true" />
                             천천히 듣기
                           </>
                         )}

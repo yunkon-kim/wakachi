@@ -43,7 +43,7 @@ import { CustomEntryCard, SavedNotebookView } from '@/components/SavedNotebookVi
 import { ScenarioModal } from '@/components/ScenarioModal';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
-import type { AudioLoopItem } from '@/lib/audioLoop';
+import { type AudioLoopItem, buildShuffledOrder } from '@/lib/audioLoop';
 import {
   clearBookmarks,
   EMPTY_BOOKMARKS,
@@ -290,6 +290,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   const [openPanel, setOpenPanel] = useState<'none' | 'categories' | 'options'>('none');
   const [searchQuery, setSearchQuery] = useState('');
   const [swapsOnly, setSwapsOnly] = useState(false);
+  const [shuffledSwapIds, setShuffledSwapIds] = useState<string[]>([]);
   const [activeBigText, setActiveBigText] = useState<{
     phrase: PhraseWithCategory;
     swapIndex: number | null;
@@ -459,7 +460,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
   );
 
   const studyPhrases = useMemo(() => {
-    return categoryScopedPhrases.filter((phrase) => {
+    const filtered = categoryScopedPhrases.filter((phrase) => {
       if (prefs.essentialOnly && !phrase.essential) {
         return false;
       }
@@ -468,7 +469,40 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       }
       return true;
     });
-  }, [categoryScopedPhrases, prefs.essentialOnly, swapsOnly]);
+    if (!swapsOnly || shuffledSwapIds.length === 0) {
+      return filtered;
+    }
+    const orderMap = new Map<string, number>();
+    for (let i = 0; i < shuffledSwapIds.length; i += 1) {
+      orderMap.set(shuffledSwapIds[i], i);
+    }
+    return [...filtered].sort((a, b) => {
+      const aPos = orderMap.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const bPos = orderMap.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+      return aPos - bPos;
+    });
+  }, [categoryScopedPhrases, prefs.essentialOnly, swapsOnly, shuffledSwapIds]);
+
+  function shuffleCurrentSwappables() {
+    const swappables = categoryScopedPhrases.filter((phrase) => {
+      if (prefs.essentialOnly && !phrase.essential) {
+        return false;
+      }
+      return hasSwaps(phrase);
+    });
+    const order = buildShuffledOrder(swappables.length);
+    setShuffledSwapIds(order.map((idx) => swappables[idx].id));
+  }
+
+  function handleToggleSwapsOnly() {
+    if (!swapsOnly) {
+      shuffleCurrentSwappables();
+      setSwapsOnly(true);
+    } else {
+      setSwapsOnly(false);
+      setShuffledSwapIds([]);
+    }
+  }
 
   const featuredSearchPhrases = useMemo(() => {
     const picks: PhraseWithCategory[] = [];
@@ -552,6 +586,25 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
       return;
     }
     addCustomEntry(input);
+  }
+
+  function handleSaveManyCustomEntries(inputs: CustomEntryInput[]): number {
+    let added = 0;
+    // Add from last to first because addCustomEntry prepends new entries.
+    for (let i = inputs.length - 1; i >= 0; i -= 1) {
+      const item = inputs[i];
+      if (!item.ko.trim() || !item.jp.trim()) {
+        continue;
+      }
+      addCustomEntry({
+        ko: item.ko.trim(),
+        jp: item.jp.trim(),
+        koPron: (item.koPron ?? '').trim(),
+        note: (item.note ?? '').trim(),
+      });
+      added += 1;
+    }
+    return added;
   }
 
   function handleImportBackupText(raw: string): { ok: boolean; message: string } {
@@ -998,7 +1051,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   <button
                     type="button"
                     aria-pressed={swapsOnly}
-                    onClick={() => setSwapsOnly((prev) => !prev)}
+                    onClick={handleToggleSwapsOnly}
                     className={cn(
                       'inline-flex min-h-9 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm',
                       swapsOnly
@@ -1153,16 +1206,28 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                       {studyPhrases.length}개
                     </strong>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSwapsOnly(false);
-                      setPrefs((prev) => ({ ...prev, essentialOnly: false }));
-                    }}
-                    className="font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-50"
-                  >
-                    초기화
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {swapsOnly && studyPhrases.length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={shuffleCurrentSwappables}
+                        className="font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-50"
+                      >
+                        다시 섞기
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSwapsOnly(false);
+                        setShuffledSwapIds([]);
+                        setPrefs((prev) => ({ ...prev, essentialOnly: false }));
+                      }}
+                      className="font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-50"
+                    >
+                      초기화
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1208,6 +1273,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                   onClick={() => {
                     setSelectedCategory('all');
                     setSwapsOnly(false);
+                    setShuffledSwapIds([]);
                     setPrefs((prev) => ({ ...prev, essentialOnly: false }));
                   }}
                 >
@@ -1582,6 +1648,7 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         isOnline={isOnline}
         onClose={() => setEntryModal({ open: false, editing: null })}
         onSave={handleSaveCustomEntry}
+        onSaveMany={handleSaveManyCustomEntries}
       />
 
       <QuizModal
