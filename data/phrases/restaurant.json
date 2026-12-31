@@ -124,7 +124,7 @@
           "swapBaseLabel": "물",
           "swaps": [
             { "label": "젓가락", "jp": "お箸を", "kana": "おはしを", "koPron": "오하시오", "gloss": "젓가락을", "ko": "젓가락 좀 주세요." },
-            { "label": "숟가락", "jp": "スプーンを", "kana": "すぷーんを", "koPron": "스푸운오", "gloss": "숟가락을", "ko": "숟가락 좀 주세요." },
+            { "label": "숟가락", "jp": "スプーンを", "kana": "すぷーんを", "koPron": "스푼오", "gloss": "숟가락을", "ko": "숟가락 좀 주세요." },
             { "label": "앞접시", "jp": "取り皿を", "kana": "とりざらを", "koPron": "토리자라오", "gloss": "앞접시를", "ko": "앞접시 좀 주세요." },
             { "label": "물수건", "jp": "おしぼりを", "kana": "おしぼりを", "koPron": "오시보리오", "gloss": "물수건을", "ko": "물수건 좀 주세요." }
           ]
@@ -400,6 +400,153 @@
       "showToStaff": true,
       "tripTypes": ["casual", "business"],
       "addedAt": "2026-12-30"
+    },
+    {
+      "id": "rest-first-draft-beer",
+      "situation": "첫 주문/술자리",
+      "ko": "일단 생맥주 3잔부터 부탁드립니다.",
+      "chunks": [
+        { "jp": "とりあえず", "kana": "とりあえず", "koPron": "토리아에즈", "gloss": "일단", "pauseAfter": true },
+        { "jp": "生ビールを", "kana": "なまびーるを", "koPron": "나마비-루오", "gloss": "생맥주를" },
+        {
+          "jp": "3杯",
+          "kana": "さんばい",
+          "koPron": "산바이",
+          "speechText": "さんばい",
+          "gloss": "3잔",
+          "swapBaseLabel": "3잔",
+          "swaps": [
+            { "label": "1잔", "jp": "1杯", "kana": "いっぱい", "koPron": "잇파이", "speechText": "いっぱい", "gloss": "1잔", "ko": "일단 생맥주 1잔부터 부탁드립니다." },
+            { "label": "2잔", "jp": "2杯", "kana": "にはい", "koPron": "니하이", "speechText": "にはい", "gloss": "2잔", "ko": "일단 생맥주 2잔부터 부탁드립니다." },
+            { "label": "4잔", "jp": "4杯", "kana": "よんはい", "koPron": "욘하이", "speechText": "よんはい", "gloss": "4잔", "ko": "일단 생맥주 4잔부터 부탁드립니다." },
+            { "label": "5잔", "jp": "5杯", "kana": "ごはい", "koPron": "고하이", "speechText": "ごはい", "gloss": "5잔", "ko": "일단 생맥주 5잔부터 부탁드립니다." },
+            { "label": "6잔", "jp": "6杯", "kana": "ろっぱい", "koPron": "롯파이", "speechText": "ろっぱい", "gloss": "6잔", "ko": "일단 생맥주 6잔부터 부탁드립니다." },
+            { "label": "7잔", "jp": "7杯", "kana": "ななはい", "koPron": "나나하이", "speechText": "ななはい", "gloss": "7잔", "ko": "일단 생맥주 7잔부터 부탁드립니다." },
+            { "label": "8잔", "jp": "8杯", "kana": "はっぱい", "koPron": "핫파이", "speechText": "はっぱい", "gloss": "8잔", "ko": "일단 생맥주 8잔부터 부탁드립니다." },
+            { "label": "9잔", "jp": "9杯", "kana": "きゅうはい", "koPron": "큐-하이", "speechText": "きゅうはい", "gloss": "9잔", "ko": "일단 생맥주 9잔부터 부탁드립니다." },
+            { "label": "10잔", "jp": "10杯", "kana": "じゅっぱい", "koPron": "줏파이", "speechText": "じゅっぱい", "gloss": "10잔", "ko": "일단 생맥주 10잔부터 부탁드립니다." }
+          ]
+        },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "이자카야 첫 주문의 대표 표현입니다. 1잔(잇파이), 3잔(산바이), 6잔(롯파이), 8잔(핫파이), 10잔(줏파이)은 발음이 바뀌는 불규칙 잔 수라 미리 들어 두면 유용합니다.",
+      "keywords": ["생맥주", "맥주", "3잔", "잔수", "이자카야", "첫주문", "토리아에즈", "生ビール", "杯"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "rest-order-please",
+      "situation": "주문하기",
+      "ko": "저기요, 주문 부탁드립니다.",
+      "chunks": [
+        { "jp": "すみません、", "kana": "すみません、", "koPron": "스미마센", "gloss": "저기요", "pauseAfter": true },
+        { "jp": "注文", "kana": "ちゅうもん", "koPron": "추-몬", "gloss": "주문" },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "메뉴를 정한 뒤 직원을 부를 때 가장 자연스러운 호출 표현입니다. 가볍게 손을 들며 눈을 맞추면 바로 다가옵니다.",
+      "keywords": ["주문", "호출", "부탁", "식당", "이자카야", "추몬", "注文"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "rest-can-enter-now",
+      "situation": "식당 입장",
+      "ko": "지금 바로 들어갈 수 있나요?",
+      "chunks": [
+        { "jp": "今、", "kana": "いま、", "koPron": "이마", "gloss": "지금", "pauseAfter": true },
+        { "jp": "入れますか？", "kana": "はいれますか？", "koPron": "하이레마스카", "speechText": "はいれますか？", "gloss": "들어갈 수 있나요?" }
+      ],
+      "tip": "예약 없이 식당이나 카페에 들렀을 때 좌석 여부를 바로 확인할 수 있습니다. 자리가 있으면 인원수를 물으니 손가락으로 함께 답해 보세요.",
+      "keywords": ["입장", "자리", "지금", "들어가도", "예약없이", "식당", "入れますか"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "rest-decide-after-looking",
+      "situation": "주문하기",
+      "ko": "조금 더 보고 주문할게요.",
+      "chunks": [
+        { "jp": "もう少し", "kana": "もうすこし", "koPron": "모-스코시", "gloss": "조금 더", "pauseAfter": true },
+        { "jp": "見てから", "kana": "みてから", "koPron": "미테카라", "gloss": "보고 나서" },
+        { "jp": "注文します。", "kana": "ちゅうもんします。", "koPron": "추-몬시마스", "gloss": "주문하겠습니다" }
+      ],
+      "tip": "메뉴판을 아직 고르는 중에 직원이 주문을 받으러 왔을 때 부담 없이 말할 수 있습니다. 다 고르면 すみません(스미마센)으로 부르면 됩니다.",
+      "keywords": ["주문", "나중에", "고르는중", "메뉴", "조금더", "見てから"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "rest-contains-ingredient",
+      "situation": "재료/알레르기",
+      "ko": "여기에 돼지고기가 들어가나요?",
+      "chunks": [
+        { "jp": "これに", "kana": "これに", "koPron": "코레니", "gloss": "여기에" },
+        {
+          "jp": "豚肉は",
+          "kana": "ぶたにくは",
+          "koPron": "부타니쿠와",
+          "speechText": "ぶたにくは",
+          "gloss": "돼지고기는",
+          "pauseAfter": true,
+          "swapBaseLabel": "돼지고기",
+          "swaps": [
+            { "label": "소고기", "jp": "牛肉は", "kana": "ぎゅうにくは", "koPron": "규-니쿠와", "speechText": "ぎゅうにくは", "gloss": "소고기는", "ko": "여기에 소고기가 들어가나요?" },
+            { "label": "새우", "jp": "海老は", "kana": "えびは", "koPron": "에비와", "speechText": "えびは", "gloss": "새우는", "ko": "여기에 새우가 들어가나요?" },
+            { "label": "땅콩", "jp": "ピーナッツは", "kana": "ぴーなっつは", "koPron": "피-낫츠와", "gloss": "땅콩은", "ko": "여기에 땅콩이 들어가나요?" },
+            { "label": "우유", "jp": "牛乳は", "kana": "ぎゅうにゅうは", "koPron": "규-뉴-와", "speechText": "ぎゅうにゅうは", "gloss": "우유는", "ko": "여기에 우유가 들어가나요?" },
+            { "label": "고수", "jp": "パクチーは", "kana": "ぱくちーは", "koPron": "파쿠치-와", "gloss": "고수는", "ko": "여기에 고수가 들어가나요?" }
+          ]
+        },
+        { "jp": "入って", "kana": "はいって", "koPron": "하잇테", "speechText": "はいって", "gloss": "들어가" },
+        { "jp": "いますか？", "kana": "いますか？", "koPron": "이마스카", "gloss": "있나요?" }
+      ],
+      "tip": "알레르기나 못 먹는 재료가 있을 때 메뉴 사진을 가리키며 물어보세요. 심각한 알레르기는 큰 글씨 화면을 함께 보여 주면 더욱 정확합니다.",
+      "keywords": ["알레르기", "재료", "돼지고기", "소고기", "새우", "땅콩", "우유", "고수", "豚肉", "アレルギー"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "rest-rice-portion",
+      "situation": "주문 옵션",
+      "ko": "밥은 적게 주세요.",
+      "chunks": [
+        { "jp": "ご飯は", "kana": "ごはんは", "koPron": "고한와", "gloss": "밥은" },
+        {
+          "jp": "少なめで",
+          "kana": "すくなめで",
+          "koPron": "스쿠나메데",
+          "gloss": "적게로",
+          "pauseAfter": true,
+          "swapBaseLabel": "적게",
+          "swaps": [
+            { "label": "보통", "jp": "普通で", "kana": "ふつうで", "koPron": "후츠-데", "gloss": "보통으로", "ko": "밥은 보통으로 주세요." },
+            { "label": "곱빼기", "jp": "大盛りで", "kana": "おおもりで", "koPron": "오-모리데", "speechText": "おおもりで", "gloss": "곱빼기로", "ko": "밥은 곱빼기로 주세요." }
+          ]
+        },
+        { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+      ],
+      "tip": "덮밥, 카레, 정식, 라멘집에서 양을 조절할 때 유용합니다. 곱빼기(大盛り, 오-모리)는 추가 요금이 붙는 곳도 많으니 메뉴판을 확인하세요.",
+      "keywords": ["밥", "적게", "보통", "곱빼기", "양조절", "오모리", "스쿠나메", "ご飯", "大盛り"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
     }
   ]
 }

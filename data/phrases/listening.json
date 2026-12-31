@@ -446,6 +446,92 @@
       "tripTypes": ["casual", "business"],
       "role": "listen",
       "addedAt": "2026-12-29"
+    },
+    {
+      "id": "listen-ready-to-order",
+      "situation": "식당 주문 질문",
+      "ko": "주문 정하셨나요?",
+      "chunks": [
+        { "jp": "ご注文は", "kana": "ごちゅうもんは", "koPron": "고추-몬와", "gloss": "주문은", "pauseAfter": true },
+        { "jp": "お決まりですか？", "kana": "おきまりですか？", "koPron": "오키마리데스카", "speechText": "おきまりですか？", "gloss": "정하셨나요?" }
+      ],
+      "tip": "자리에 앉아 메뉴를 보고 있을 때 직원이 다가와 자주 묻는 말입니다. 아직 못 골랐다면 もう少し(모-스코시, 조금 더)로 부드럽게 말하세요.",
+      "replies": [
+        {
+          "label": "네, 주문할게요",
+          "ko": "네, 주문하겠습니다.",
+          "chunks": [
+            { "jp": "はい、", "kana": "はい、", "koPron": "하이", "gloss": "네", "pauseAfter": true },
+            { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+          ]
+        },
+        {
+          "label": "조금 더 볼게요",
+          "ko": "조금 더 볼게요.",
+          "chunks": [
+            { "jp": "もう少し", "kana": "もうすこし", "koPron": "모-스코시", "gloss": "조금 더" },
+            { "jp": "見ます。", "kana": "みます。", "koPron": "미마스", "gloss": "보겠습니다" }
+          ]
+        }
+      ],
+      "keywords": ["듣기", "직원", "주문", "정하셨나요", "식당", "오키마리", "ご注文"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "listen-how-many-chopsticks",
+      "situation": "편의점 질문",
+      "ko": "젓가락은 몇 개 넣어 드릴까요?",
+      "chunks": [
+        { "jp": "お箸は", "kana": "おはしは", "koPron": "오하시와", "gloss": "젓가락은", "pauseAfter": true },
+        { "jp": "何膳", "kana": "なんぜん", "koPron": "난젠", "speechText": "なんぜん", "gloss": "몇 벌" },
+        { "jp": "お付けしますか？", "kana": "おつけしますか？", "koPron": "오츠케시마스카", "gloss": "넣어 드릴까요?" }
+      ],
+      "tip": "편의점에서 도시락이나 컵라면을 살 때 자주 듣는 질문입니다. 손가락으로 개수를 보여 주며 대답하면 가장 빠릅니다.",
+      "replies": [
+        {
+          "label": "1개",
+          "ko": "1개 부탁드립니다.",
+          "chunks": [
+            { "jp": "一膳", "kana": "いちぜん", "koPron": "이치젠", "speechText": "いちぜん", "gloss": "1벌" },
+            { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+          ]
+        },
+        {
+          "label": "2개",
+          "ko": "2개 부탁드립니다.",
+          "chunks": [
+            { "jp": "二膳", "kana": "にぜん", "koPron": "니젠", "speechText": "にぜん", "gloss": "2벌" },
+            { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+          ]
+        },
+        {
+          "label": "3개",
+          "ko": "3개 부탁드립니다.",
+          "chunks": [
+            { "jp": "三膳", "kana": "さんぜん", "koPron": "산젠", "speechText": "さんぜん", "gloss": "3벌" },
+            { "jp": "お願いします。", "kana": "おねがいします。", "koPron": "오네가이시마스", "gloss": "부탁드립니다" }
+          ]
+        },
+        {
+          "label": "괜찮아요",
+          "ko": "괜찮습니다.",
+          "chunks": [
+            { "jp": "大丈夫です。", "kana": "だいじょうぶです。", "koPron": "다이조-부데스", "gloss": "괜찮습니다" }
+          ]
+        }
+      ],
+      "keywords": ["듣기", "직원", "편의점", "젓가락", "몇개", "오하시", "난젠", "お箸"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "role": "listen",
+      "addedAt": "2026-12-31"
     }
   ]
 }

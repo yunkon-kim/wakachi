@@ -185,7 +185,7 @@
         },
         { "jp": "払います。", "kana": "はらいます。", "koPron": "하라이마스", "speechText": "はらいます。", "gloss": "내겠습니다" }
       ],
-      "tip": "편의점, 자판기, 카페에서 스이카(Suica)나 파스모(PASMO)는 터치 한 번으로 끝나 매우 빠릅니다. 다만 단말기에 따라 交通系 IC(코-츠-케- 아이시-, 교통계 IC)라고 따로 눌러야 할 수 있습니다.",
+      "tip": "편의점, 자판기, 카페에서 스이카(Suica)나 파스모(PASMO)는 터치 한 번으로 끝나 매우 빠릅니다. 다만 단말기에 따라 交通系 IC(코-츠-케이 아이시-, 교통계 IC)라고 따로 눌러야 할 수 있습니다.",
       "keywords": ["교통카드", "스이카", "파스모", "결제", "IC카드", "편의점", "払います"],
       "politeness": "polite",
       "essential": true,
@@ -240,6 +240,40 @@
       "showToStaff": false,
       "tripTypes": ["casual", "business"],
       "addedAt": "2026-12-30"
+    },
+    {
+      "id": "shop-where-is-this",
+      "situation": "상품 찾기",
+      "ko": "이거 어디에 있나요?",
+      "chunks": [
+        { "jp": "これは", "kana": "これは", "koPron": "코레와", "gloss": "이것은", "pauseAfter": true },
+        { "jp": "どこに", "kana": "どこに", "koPron": "도코니", "gloss": "어디에" },
+        { "jp": "ありますか？", "kana": "ありますか？", "koPron": "아리마스카", "gloss": "있나요?" }
+      ],
+      "tip": "돈키호테나 드럭스토어에서 상품 사진을 보여 주며 말하면 직원이 바로 해당 진열대로 안내해 줍니다.",
+      "keywords": ["어디", "위치", "상품", "찾기", "돈키호테", "드럭스토어", "사진", "どこ"],
+      "politeness": "polite",
+      "essential": true,
+      "showToStaff": true,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
+    },
+    {
+      "id": "shop-small-gift-bags",
+      "situation": "포장/봉투",
+      "ko": "선물 나눠 담을 작은 봉투 주실 수 있나요?",
+      "chunks": [
+        { "jp": "小分け用の", "kana": "こわけようの", "koPron": "코와케요-노", "speechText": "こわけようの", "gloss": "나눠 담는 용도의" },
+        { "jp": "袋を", "kana": "ふくろを", "koPron": "후쿠로오", "gloss": "봉투를", "pauseAfter": true },
+        { "jp": "いただけますか？", "kana": "いただけますか？", "koPron": "이타다케마스카", "gloss": "주실 수 있을까요?" }
+      ],
+      "tip": "기념품 과자나 선물을 여러 명에게 나눠 줄 때 쓰기 좋습니다. 매장마다 무료 또는 유료(3~10엔)로 제공합니다.",
+      "keywords": ["봉투", "소분", "나눠담기", "기념품", "선물", "쇼핑백", "小分け"],
+      "politeness": "polite",
+      "essential": false,
+      "showToStaff": false,
+      "tripTypes": ["casual", "business"],
+      "addedAt": "2026-12-31"
     }
   ]
 }
