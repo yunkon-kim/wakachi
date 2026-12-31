@@ -62,7 +62,7 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
   {
     id: 'money',
     label: '금액(엔)',
-    tip: '300(산뱌쿠), 600(롯퍄쿠), 800(핫퍄쿠), 3,000(산젠), 8,000(핫센)만 불규칙 발음이라 미리 한 번씩 들어 두면 계산대에서 바로 들립니다.',
+    tip: '300(산뱌쿠), 600(롯뺘쿠), 800(핫뺘쿠), 3,000(산젠), 8,000(핫센)만 불규칙 발음이라 미리 한 번씩 들어 두면 계산대에서 바로 들립니다.',
     sections: [
       {
         title: '백 단위',
@@ -71,8 +71,8 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
           { id: 'yen-200', ko: '200엔', jp: '二百円', kana: 'にひゃくえん', koPron: '니햐쿠엔' },
           { id: 'yen-300', ko: '300엔', jp: '三百円', kana: 'さんびゃくえん', koPron: '산뱌쿠엔', note: '불규칙' },
           { id: 'yen-500', ko: '500엔', jp: '五百円', kana: 'ごひゃくえん', koPron: '고햐쿠엔' },
-          { id: 'yen-600', ko: '600엔', jp: '六百円', kana: 'ろっぴゃくえん', koPron: '롯퍄쿠엔', note: '불규칙' },
-          { id: 'yen-800', ko: '800엔', jp: '八百円', kana: 'はっぴゃくえん', koPron: '핫퍄쿠엔', note: '불규칙' },
+          { id: 'yen-600', ko: '600엔', jp: '六百円', kana: 'ろっぴゃくえん', koPron: '롯뺘쿠엔', note: '불규칙' },
+          { id: 'yen-800', ko: '800엔', jp: '八百円', kana: 'はっぴゃくえん', koPron: '핫뺘쿠엔', note: '불규칙' },
         ],
       },
       {
@@ -109,13 +109,13 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
       {
         title: '분 / 반',
         items: [
-          { id: 'min-1', ko: '1분', jp: '一分', kana: 'いっぷん', koPron: '잇푼', note: '불규칙' },
-          { id: 'min-3', ko: '3분', jp: '三分', kana: 'さんぷん', koPron: '산푼', note: '불규칙' },
-          { id: 'min-4', ko: '4분', jp: '四分', kana: 'よんぷん', koPron: '욘푼', note: '불규칙' },
+          { id: 'min-1', ko: '1분', jp: '一分', kana: 'いっぷん', koPron: '잇뿐', note: '불규칙' },
+          { id: 'min-3', ko: '3분', jp: '三分', kana: 'さんぷん', koPron: '삼푼', note: '불규칙' },
+          { id: 'min-4', ko: '4분', jp: '四分', kana: 'よんぷん', koPron: '욤푼', note: '불규칙' },
           { id: 'min-5', ko: '5분', jp: '五分', kana: 'ごふん', koPron: '고훈' },
-          { id: 'min-6', ko: '6분', jp: '六分', kana: 'ろっぷん', koPron: '롯푼', note: '불규칙' },
-          { id: 'min-8', ko: '8분', jp: '八分', kana: 'はっぷん', koPron: '핫푼', note: '불규칙' },
-          { id: 'min-10', ko: '10분', jp: '十分', kana: 'じゅっぷん', koPron: '줏푼', note: '불규칙' },
+          { id: 'min-6', ko: '6분', jp: '六分', kana: 'ろっぷん', koPron: '롯뿐', note: '불규칙' },
+          { id: 'min-8', ko: '8분', jp: '八分', kana: 'はっぷん', koPron: '핫뿐', note: '불규칙' },
+          { id: 'min-10', ko: '10분', jp: '十分', kana: 'じゅっぷん', koPron: '줏뿐', note: '불규칙' },
           { id: 'min-15', ko: '15분', jp: '十五分', kana: 'じゅうごふん', koPron: '주-고훈' },
           { id: 'min-30', ko: '30분 (반)', jp: '半', kana: 'はん', koPron: '한' },
         ],
@@ -125,15 +125,15 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
   {
     id: 'days',
     label: '날짜/요일',
-    tip: '1일(츠이타치)은 예외 읽기이고, 2일~10일(~か)과 14일(주-욧카), 20일(하츠카), 24일(니주-욧카)은 고유 읽기를 씁니다. 나머지 날짜는 "숫자 + 日(니치)"로 읽습니다.',
+    tip: '1일(츠이타치)은 예외 읽기이고, 2일~10일(~か)과 14일(주-욧까), 20일(하츠카), 24일(니주-욧까)은 고유 읽기를 씁니다. 나머지 날짜는 "숫자 + 日(니치)"로 읽습니다.',
     sections: [
       {
         title: '날짜 (1일~10일, 고유 읽기)',
         items: [
           { id: 'date-1', ko: '1일', jp: '1日', kana: 'ついたち', koPron: '츠이타치', note: 'か 없음' },
           { id: 'date-2', ko: '2일', jp: '2日', kana: 'ふつか', koPron: '후츠카' },
-          { id: 'date-3', ko: '3일', jp: '3日', kana: 'みっか', koPron: '밋카' },
-          { id: 'date-4', ko: '4일', jp: '4日', kana: 'よっか', koPron: '욧카' },
+          { id: 'date-3', ko: '3일', jp: '3日', kana: 'みっか', koPron: '밋까' },
+          { id: 'date-4', ko: '4일', jp: '4日', kana: 'よっか', koPron: '욧까' },
           { id: 'date-5', ko: '5일', jp: '5日', kana: 'いつか', koPron: '이츠카' },
           { id: 'date-6', ko: '6일', jp: '6日', kana: 'むいか', koPron: '무이카' },
           { id: 'date-7', ko: '7일', jp: '7日', kana: 'なのか', koPron: '나노카' },
@@ -145,9 +145,9 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
       {
         title: '11일 이후 주의할 날짜',
         items: [
-          { id: 'date-14', ko: '14일', jp: '14日', kana: 'じゅうよっか', koPron: '주-욧카', note: '불규칙' },
+          { id: 'date-14', ko: '14일', jp: '14日', kana: 'じゅうよっか', koPron: '주-욧까', note: '불규칙' },
           { id: 'date-20', ko: '20일', jp: '20日', kana: 'はつか', koPron: '하츠카', note: '불규칙' },
-          { id: 'date-24', ko: '24일', jp: '24日', kana: 'にじゅうよっか', koPron: '니주-욧카', note: '불규칙' },
+          { id: 'date-24', ko: '24일', jp: '24日', kana: 'にじゅうよっか', koPron: '니주-욧까', note: '불규칙' },
         ],
       },
       {
@@ -167,9 +167,9 @@ export const CHEATSHEET_TABS: CheatsheetTab[] = [
         items: [
           { id: 'stay-today', ko: '오늘', jp: '今日', kana: 'きょう', koPron: '쿄-' },
           { id: 'stay-tomorrow', ko: '내일', jp: '明日', kana: 'あした', koPron: '아시타' },
-          { id: 'stay-1n2d', ko: '1박 2일', jp: '1泊2日', kana: 'いっぱくふつか', koPron: '잇파쿠 후츠카' },
-          { id: 'stay-2n3d', ko: '2박 3일', jp: '2泊3日', kana: 'にはくみっか', koPron: '니하쿠 밋카' },
-          { id: 'stay-3n4d', ko: '3박 4일', jp: '3泊4日', kana: 'さんぱくよっか', koPron: '산파쿠 욧카' },
+          { id: 'stay-1n2d', ko: '1박 2일', jp: '1泊2日', kana: 'いっぱくふつか', koPron: '잇빠쿠 후츠카' },
+          { id: 'stay-2n3d', ko: '2박 3일', jp: '2泊3日', kana: 'にはくみっか', koPron: '니하쿠 밋까' },
+          { id: 'stay-3n4d', ko: '3박 4일', jp: '3泊4日', kana: 'さんぱくよっか', koPron: '삼파쿠 욧까' },
           { id: 'stay-1w', ko: '1주일', jp: '1週間', kana: 'いっしゅうかん', koPron: '잇슈-칸' },
         ],
       },
