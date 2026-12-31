@@ -29,7 +29,7 @@ describe('autoSpaceJapanese', () => {
 describe('kanaToKoreanPronunciation', () => {
   it('converts pure hiragana with Wakachi long-vowel hyphens and particles', () => {
     expect(kanaToKoreanPronunciation('おみずを もう いっぱい ください。')).toEqual({
-      text: '오미즈오 모- 잇파이 쿠다사이',
+      text: '오미즈오 모- 잇빠이 쿠다사이',
       hasKanji: false,
     });
     expect(kanaToKoreanPronunciation('ありがとう ございます。')).toEqual({
@@ -40,6 +40,16 @@ describe('kanaToKoreanPronunciation', () => {
       text: '아리가토-고자이마스',
       hasKanji: false,
     });
+  });
+
+  it('applies native-like fortis, ei long vowels, bilabial m, and question endings', () => {
+    expect(kanaToKoreanPronunciation('ちょっと まって ゆっくり').text).toBe('촛또 맛떼 윳꾸리');
+    expect(kanaToKoreanPronunciation('ろっぴゃくえん').text).toBe('롯뺘쿠엔');
+    expect(kanaToKoreanPronunciation('めんぜいは ありますか？').text).toBe('멘제-와 아리마스까');
+    expect(kanaToKoreanPronunciation('どこですか？').text).toBe('도코데스까');
+    expect(kanaToKoreanPronunciation('かんぱい さんばい なんめいさまですか？').text).toBe(
+      '캄파이 삼바이 남메-사마데스까'
+    );
   });
 
   it('converts katakana with long vowels and preserves [쉼] tokens', () => {

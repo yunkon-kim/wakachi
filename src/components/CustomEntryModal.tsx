@@ -816,7 +816,7 @@ function CustomEntryDialog({
                     if (pronNotice) setPronNotice(null);
                     if (pasteNotice) setPasteNotice(null);
                   }}
-                  placeholder="예: 오미즈오 모-잇파이 쿠다사이 (또는 일본어 읽기)"
+                  placeholder="예: 오미즈오 모-잇빠이 쿠다사이 (또는 일본어 읽기)"
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-border dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50 dark:placeholder:text-neutral-500"
                 />
                 {pronNotice ? (

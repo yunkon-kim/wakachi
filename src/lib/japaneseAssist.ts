@@ -684,6 +684,65 @@ const I_ROW_KANA = new Set([
   'ぃ',
 ]);
 
+const E_ROW_KANA = new Set([
+  'え',
+  'け',
+  'げ',
+  'せ',
+  'ぜ',
+  'て',
+  'で',
+  'ね',
+  'へ',
+  'べ',
+  'ぺ',
+  'め',
+  'れ',
+]);
+
+const SOKUON_FORTIS_SINGLE_MAP: Record<string, string> = {
+  か: '까',
+  き: '끼',
+  く: '꾸',
+  け: '께',
+  こ: '꼬',
+  た: '따',
+  て: '떼',
+  と: '또',
+  ぱ: '빠',
+  ぴ: '삐',
+  ぷ: '뿌',
+  ぺ: '뻬',
+  ぽ: '뽀',
+};
+
+const SOKUON_FORTIS_DIGRAPH_MAP: Record<string, string> = {
+  きゃ: '꺄',
+  きゅ: '뀨',
+  きょ: '꾜',
+  ぴゃ: '뺘',
+  ぴゅ: '쀼',
+  ぴょ: '뾰',
+};
+
+const BILABIAL_AFTER_N = new Set([
+  'ぱ',
+  'ぴ',
+  'ぷ',
+  'ぺ',
+  'ぽ',
+  'ば',
+  'び',
+  'ぶ',
+  'べ',
+  'ぼ',
+  'ま',
+  'み',
+  'む',
+  'め',
+  'も',
+]);
+
 function toHiragana(ch: string): string {
   const code = ch.charCodeAt(0);
   if (code >= 0x30a1 && code <= 0x30f6) {
@@ -714,6 +773,7 @@ function convertKanaToken(rawToken: string): string {
 
   let out = '';
   let prevVowelKana = '';
+  let afterSokuon = false;
   let i = 0;
 
   while (i < token.length) {
@@ -721,6 +781,7 @@ function convertKanaToken(rawToken: string): string {
     if (pairRaw in KATAKANA_DIGRAPH_MAP) {
       out += KATAKANA_DIGRAPH_MAP[pairRaw];
       prevVowelKana = toHiragana(pairRaw[1]);
+      afterSokuon = false;
       i += 2;
       continue;
     }
@@ -731,17 +792,23 @@ function convertKanaToken(rawToken: string): string {
         out += '-';
       }
       prevVowelKana = '';
+      afterSokuon = false;
       i += 1;
       continue;
     }
 
     const ch = toHiragana(chRaw);
     const nextRaw = token[i + 1];
-    const pairHira = nextRaw ? ch + toHiragana(nextRaw) : '';
+    const nextHira = nextRaw ? toHiragana(nextRaw) : '';
+    const pairHira = nextHira ? ch + nextHira : '';
 
     if (pairHira && pairHira in HIRA_DIGRAPH_MAP) {
-      out += HIRA_DIGRAPH_MAP[pairHira];
+      out +=
+        afterSokuon && pairHira in SOKUON_FORTIS_DIGRAPH_MAP
+          ? SOKUON_FORTIS_DIGRAPH_MAP[pairHira]
+          : HIRA_DIGRAPH_MAP[pairHira];
       prevVowelKana = pairHira[1];
+      afterSokuon = false;
       i += 2;
       continue;
     }
@@ -749,28 +816,36 @@ function convertKanaToken(rawToken: string): string {
     if (ch === 'っ') {
       out = appendBatchim(out, 19, '');
       prevVowelKana = '';
+      afterSokuon = true;
       i += 1;
       continue;
     }
 
     if (ch === 'ん') {
-      out = appendBatchim(out, 4, '은');
+      if (nextHira && BILABIAL_AFTER_N.has(nextHira)) {
+        out = appendBatchim(out, 16, '음');
+      } else {
+        out = appendBatchim(out, 4, '은');
+      }
       prevVowelKana = '';
+      afterSokuon = false;
       i += 1;
       continue;
     }
 
-    // Long vowel marks: o-row + う/お, u-row + う, i-row + い (mark with ASCII '-').
+    // Long vowel marks: o-row + う/お, u-row + う, i-row + い, e-row + い (mark with ASCII '-').
     if (
       prevVowelKana &&
       ((O_ROW_KANA.has(prevVowelKana) && (ch === 'う' || ch === 'お')) ||
         (U_ROW_KANA.has(prevVowelKana) && ch === 'う') ||
-        (I_ROW_KANA.has(prevVowelKana) && ch === 'い'))
+        (I_ROW_KANA.has(prevVowelKana) && ch === 'い') ||
+        (E_ROW_KANA.has(prevVowelKana) && ch === 'い'))
     ) {
       if (out.length > 0 && !out.endsWith('-')) {
         out += '-';
       }
       prevVowelKana = '';
+      afterSokuon = false;
       i += 1;
       continue;
     }
@@ -779,19 +854,25 @@ function convertKanaToken(rawToken: string): string {
     if (ch === 'は' && i === token.length - 1 && token.length >= 2 && chRaw === 'は') {
       out += '와';
       prevVowelKana = '';
+      afterSokuon = false;
       i += 1;
       continue;
     }
     if (ch === 'へ' && i === token.length - 1 && token.length >= 2 && chRaw === 'へ') {
       out += '에';
       prevVowelKana = '';
+      afterSokuon = false;
       i += 1;
       continue;
     }
 
     if (ch in HIRA_SINGLE_MAP) {
-      out += HIRA_SINGLE_MAP[ch];
+      out +=
+        afterSokuon && ch in SOKUON_FORTIS_SINGLE_MAP
+          ? SOKUON_FORTIS_SINGLE_MAP[ch]
+          : HIRA_SINGLE_MAP[ch];
       prevVowelKana = ch;
+      afterSokuon = false;
       i += 1;
       continue;
     }
@@ -799,7 +880,13 @@ function convertKanaToken(rawToken: string): string {
     // Preserve kanji or non-kana characters so users can manually polish them.
     out += chRaw;
     prevVowelKana = '';
+    afterSokuon = false;
     i += 1;
+  }
+
+  // Question endings ~ですか / ~ますか are spoken close to ~데스까 / ~마스까.
+  if (out.endsWith('데스카') || out.endsWith('마스카')) {
+    out = out.slice(0, -1) + '까';
   }
 
   return out;
