@@ -260,3 +260,69 @@ export function recordBackupExport(
   notifyBackupMetaListeners();
   return meta;
 }
+
+export interface ShareableNavigator {
+  userAgent?: string;
+  platform?: string;
+  maxTouchPoints?: number;
+  canShare?: (data?: ShareData) => boolean;
+  share?: (data?: ShareData) => Promise<void>;
+}
+
+export type BackupShareResult = 'shared' | 'cancelled' | 'unsupported';
+
+export function isIosDevice(
+  nav: ShareableNavigator | undefined = typeof navigator === 'undefined' ? undefined : navigator
+): boolean {
+  if (!nav) {
+    return false;
+  }
+  const ua = nav.userAgent ?? '';
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return true;
+  }
+  // iPadOS 13+ Safari reports platform "MacIntel" with touch points > 1.
+  return nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1;
+}
+
+export async function tryShareBackupOnIos(
+  jsonText: string,
+  filename: string,
+  nav: ShareableNavigator | undefined = typeof navigator === 'undefined' ? undefined : navigator
+): Promise<BackupShareResult> {
+  if (
+    !isIosDevice(nav) ||
+    typeof File === 'undefined' ||
+    typeof nav?.canShare !== 'function' ||
+    typeof nav?.share !== 'function'
+  ) {
+    return 'unsupported';
+  }
+
+  let shareFile: File | null = null;
+  for (const type of ['application/json', 'text/plain']) {
+    const candidate = new File([jsonText], filename, { type });
+    try {
+      if (nav.canShare({ files: [candidate] })) {
+        shareFile = candidate;
+        break;
+      }
+    } catch {
+      // Try next MIME type if the browser rejects this one.
+    }
+  }
+
+  if (!shareFile) {
+    return 'unsupported';
+  }
+
+  try {
+    await nav.share({ files: [shareFile], title: filename });
+    return 'shared';
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return 'cancelled';
+    }
+    return 'unsupported';
+  }
+}

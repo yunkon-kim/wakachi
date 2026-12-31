@@ -39,6 +39,7 @@ import {
   readBackupMetaSnapshot,
   recordBackupExport,
   subscribeBackupMeta,
+  tryShareBackupOnIos,
 } from '@/lib/notebookSafety';
 import { customEntryToQuizItem, phraseToQuizItem, type QuizItem } from '@/lib/quiz';
 import { speakJapanese } from '@/lib/speech';
@@ -167,15 +168,31 @@ export function SavedNotebookView({
     ];
   }
 
-  function handleExportBackup() {
+  async function handleExportBackup() {
     const payload = buildNotebookBackup(bookmarkIds, customEntries);
-    const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {
+    const jsonText = JSON.stringify(payload, null, 2) + '\n';
+    const filename = `wakachi-notebook-${new Date().toISOString().slice(0, 10)}.json`;
+
+    const shareResult = await tryShareBackupOnIos(jsonText, filename);
+    if (shareResult === 'shared') {
+      recordBackupExport(customEntries, bookmarkIds);
+      setStatusMessage({
+        kind: 'ok',
+        text: `백업 파일을 내보냈습니다 (직접 추가 ${customEntries.length}개, 북마크 ${bookmarkIds.length}개).`,
+      });
+      return;
+    }
+    if (shareResult === 'cancelled') {
+      return;
+    }
+
+    const blob = new Blob([jsonText], {
       type: 'application/octet-stream',
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `wakachi-notebook-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
