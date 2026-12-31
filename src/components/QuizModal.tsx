@@ -37,8 +37,6 @@ export interface QuizModalProps {
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
-  speechError: string | null;
-  speechHint: string | null;
   onClose: () => void;
 }
 
@@ -77,8 +75,6 @@ export function QuizModal({
   textScale,
   speechSupported,
   activeSpeechKey,
-  speechError,
-  speechHint,
   onClose,
 }: QuizModalProps) {
   useEffect(() => {
@@ -112,8 +108,6 @@ export function QuizModal({
       textScale={textScale}
       speechSupported={speechSupported}
       activeSpeechKey={activeSpeechKey}
-      speechError={speechError}
-      speechHint={speechHint}
       onClose={onClose}
     />
   );
@@ -130,8 +124,6 @@ interface QuizDialogProps {
   textScale: TextScale;
   speechSupported: boolean;
   activeSpeechKey: string | null;
-  speechError: string | null;
-  speechHint: string | null;
   onClose: () => void;
 }
 
@@ -148,8 +140,6 @@ function QuizDialog({
   textScale,
   speechSupported,
   activeSpeechKey,
-  speechError,
-  speechHint,
   onClose,
 }: QuizDialogProps) {
   const [phase, setPhase] = useState<QuizPhase>('setup');
@@ -668,17 +658,6 @@ function QuizDialog({
                     }
                   />
                 </div>
-              )}
-
-              {!speechError && speechHint && (
-                <p className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
-                  {speechHint}
-                </p>
-              )}
-              {speechError && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                  {speechError}
-                </p>
               )}
             </div>
 

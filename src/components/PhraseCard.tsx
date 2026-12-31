@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   Ear,
-  ExternalLink,
   Lightbulb,
   Maximize2,
   Plane,
@@ -22,11 +21,7 @@ import { InlinePauseBadge, TipText } from '@/components/TipText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import {
-  buildExternalBrowserUrl,
-  speakJapanese,
-  type InAppBrowserInfo,
-} from '@/lib/speech';
+import { speakJapanese } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import { cn } from '@/lib/utils';
 import {
@@ -55,9 +50,6 @@ export interface PhraseCardProps {
   isBookmarked: boolean;
   speechSupported: boolean;
   activeSpeechKey: string | null;
-  speechError: string | null;
-  speechHint?: string | null;
-  inAppInfo?: InAppBrowserInfo;
   initialSwapIndex?: number | null;
   onToggleBookmark: (phraseId: string) => void;
   onShowBigText: (phrase: PhraseWithCategory, swapIndex: number | null) => void;
@@ -76,15 +68,11 @@ export function PhraseCard({
   isBookmarked,
   speechSupported,
   activeSpeechKey,
-  speechError,
-  speechHint = null,
-  inAppInfo,
   initialSwapIndex = null,
   onToggleBookmark,
   onShowBigText,
 }: PhraseCardProps) {
   const [copied, setCopied] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(initialSwapIndex);
   const [selectedReplyIndex, setSelectedReplyIndex] = useState(0);
 
@@ -138,74 +126,6 @@ export function PhraseCard({
       setCopied(false);
     }
   }
-
-  async function handleCopyPageUrl() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedUrl(true);
-      window.setTimeout(() => setCopiedUrl(false), 1800);
-    } catch {
-      setCopiedUrl(false);
-    }
-  }
-
-  function handleOpenExternalBrowser() {
-    if (!inAppInfo) return;
-    const externalUrl = buildExternalBrowserUrl(window.location.href, inAppInfo);
-    if (externalUrl) {
-      window.location.href = externalUrl;
-    }
-  }
-
-  const speechFeedback = (
-    <>
-      {!speechError && speechHint && (
-        <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
-          {speechHint}
-        </p>
-      )}
-
-      {speechError && (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-          <p>{speechError}</p>
-          {inAppInfo?.isInApp && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {inAppInfo.canOpenExternal && (
-                <button
-                  type="button"
-                  onClick={handleOpenExternalBrowser}
-                  className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleCopyPageUrl}
-                className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
-              >
-                {copiedUrl ? (
-                  <>
-                    <Check
-                      className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
-                      aria-hidden="true"
-                    />
-                    복사됨
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    주소 복사
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-    </>
-  );
 
   const renderQuestionActions = (listenLabel: string, showBigTextButton: boolean) => {
     const audioButtonClass = 'px-2.5 sm:px-3';
@@ -661,10 +581,6 @@ export function PhraseCard({
             </div>
           )}
 
-          {hasReplies && (speechError || speechHint) && (
-            <div className="space-y-2">{speechFeedback}</div>
-          )}
-
           <div
             className={cn(
               'flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3 leading-relaxed text-neutral-800 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-200',
@@ -687,8 +603,7 @@ export function PhraseCard({
         </div>
 
         {!hasReplies && (
-          <div className="space-y-2 border-t border-neutral-100 pt-3 dark:border-neutral-800">
-            {speechFeedback}
+          <div className="border-t border-neutral-100 pt-3 dark:border-neutral-800">
             {renderQuestionActions('듣기', !isListening)}
           </div>
         )}

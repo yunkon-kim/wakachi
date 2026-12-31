@@ -41,6 +41,7 @@ import { PhraseCard } from '@/components/PhraseCard';
 import { QuizModal } from '@/components/QuizModal';
 import { CustomEntryCard, SavedNotebookView } from '@/components/SavedNotebookView';
 import { ScenarioModal } from '@/components/ScenarioModal';
+import { SpeechFeedbackToast } from '@/components/SpeechFeedbackToast';
 import { Button } from '@/components/ui/button';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { type AudioLoopItem, buildShuffledOrder } from '@/lib/audioLoop';
@@ -1230,13 +1231,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                     textScale={textScale}
                     speechSupported={speechSupported}
                     activeSpeechKey={activeSpeechKey}
-                    speechError={
-                      speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                    }
-                    speechHint={
-                      speechState.hintOwner === phrase.id ? speechState.hintMessage : null
-                    }
-                    inAppInfo={inAppInfo}
                     onToggleBookmark={toggleBookmark}
                     onShowBigText={handleShowBigText}
                   />
@@ -1356,13 +1350,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         textScale={textScale}
                         speechSupported={speechSupported}
                         activeSpeechKey={activeSpeechKey}
-                        speechError={
-                          speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                        }
-                        speechHint={
-                          speechState.hintOwner === phrase.id ? speechState.hintMessage : null
-                        }
-                        inAppInfo={inAppInfo}
                         onToggleBookmark={toggleBookmark}
                         onShowBigText={handleShowBigText}
                       />
@@ -1393,13 +1380,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                         textScale={textScale}
                         speechSupported={speechSupported}
                         activeSpeechKey={activeSpeechKey}
-                        speechError={
-                          speechState.errorOwner === entry.id ? speechState.errorMessage : null
-                        }
-                        speechHint={
-                          speechState.hintOwner === entry.id ? speechState.hintMessage : null
-                        }
-                        inAppInfo={inAppInfo}
                         onEdit={() => setEntryModal({ open: true, editing: entry })}
                         onDelete={() => deleteCustomEntry(entry.id)}
                         onShowBigText={() => handleShowBigText(customEntryToPhrase(entry), null)}
@@ -1422,13 +1402,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
                           isBookmarked={bookmarkSet.has(phrase.id)}
                           speechSupported={speechSupported}
                           activeSpeechKey={activeSpeechKey}
-                          speechError={
-                            speechState.errorOwner === phrase.id ? speechState.errorMessage : null
-                          }
-                          speechHint={
-                            speechState.hintOwner === phrase.id ? speechState.hintMessage : null
-                          }
-                          inAppInfo={inAppInfo}
                           initialSwapIndex={matchedSwapIndex}
                           onToggleBookmark={toggleBookmark}
                           onShowBigText={handleShowBigText}
@@ -1498,8 +1471,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
             textScale={textScale}
             speechSupported={speechSupported}
             activeSpeechKey={activeSpeechKey}
-            speechState={speechState}
-            inAppInfo={inAppInfo}
             optionsOpen={openPanel === 'options'}
             onToggleOptions={() => setOpenPanel((prev) => (prev === 'options' ? 'none' : 'options'))}
             displayOptionsPanel={displayOptionsPanel}
@@ -1593,8 +1564,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         bookmarkSet={bookmarkSet}
         speechSupported={speechSupported}
         activeSpeechKey={activeSpeechKey}
-        speechState={speechState}
-        inAppInfo={inAppInfo}
         onToggleBookmark={toggleBookmark}
         onShowBigText={handleShowBigText}
         onStartQuiz={handleStartQuiz}
@@ -1610,14 +1579,12 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         pronunciationFirst={prefs.pronunciationFirst}
         speechSupported={speechSupported}
         activeSpeechKey={activeSpeechKey}
-        speechState={speechState}
         onClose={() => setCheatsheetModalOpen(false)}
       />
 
       <BigTextModal
         phrase={activeBigText?.phrase ?? null}
         initialSwapIndex={activeBigText?.swapIndex ?? null}
-        inAppInfo={inAppInfo}
         onClose={() => setActiveBigText(null)}
       />
 
@@ -1643,8 +1610,6 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
         textScale={textScale}
         speechSupported={speechSupported}
         activeSpeechKey={activeSpeechKey}
-        speechError={speechState.errorOwner === 'quiz' ? speechState.errorMessage : null}
-        speechHint={speechState.hintOwner === 'quiz' ? speechState.hintMessage : null}
         onClose={() => setQuizConfig((prev) => ({ ...prev, open: false }))}
       />
 
@@ -1764,6 +1729,12 @@ export function WakachiApp({ dataset }: WakachiAppProps) {
           <span>맨 위로</span>
         </button>
       )}
+
+      <SpeechFeedbackToast
+        speechState={speechState}
+        inAppInfo={inAppInfo}
+        skipOwnerId={audioLoopConfig ? AUDIO_LOOP_OWNER_ID : undefined}
+      />
     </div>
   );
 }
