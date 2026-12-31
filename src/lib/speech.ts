@@ -32,8 +32,6 @@ export interface SpeakJapaneseOptions {
   onStop?: () => void;
 }
 
-export const VOLUME_HINT_PLAYING =
-  '재생 중입니다. 소리가 안 들리면 기기 미디어 음량과 무음 스위치(iPhone 측면 버튼)를 확인해 주세요.';
 export const VOLUME_HINT_CHECK =
   '소리가 안 들리면 기기 미디어 음량과 무음 스위치(iPhone 측면 버튼)를 확인해 주세요.';
 
@@ -328,6 +326,26 @@ export function readSpeechStateSnapshot(): SpeechState {
   return speechState;
 }
 
+export function clearSpeechFeedback(): void {
+  clearHintTimer();
+  if (
+    speechState.errorOwner === null &&
+    speechState.errorMessage === null &&
+    speechState.hintOwner === null &&
+    speechState.hintMessage === null
+  ) {
+    return;
+  }
+  updateSpeechState({
+    ...speechState,
+    errorOwner: null,
+    errorKind: null,
+    errorMessage: null,
+    hintOwner: null,
+    hintMessage: null,
+  });
+}
+
 export function stopSpeech(): void {
   clearStartWatchdog();
   clearHintTimer();
@@ -426,8 +444,8 @@ export function speakJapanese(
           errorOwner: null,
           errorKind: null,
           errorMessage: null,
-          hintOwner: ownerId,
-          hintMessage: VOLUME_HINT_PLAYING,
+          hintOwner: null,
+          hintMessage: null,
         });
       }
     };

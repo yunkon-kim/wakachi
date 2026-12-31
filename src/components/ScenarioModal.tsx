@@ -20,7 +20,7 @@ import {
   SCENARIO_COURSES,
   type ScenarioCourse,
 } from '@/lib/scenarios';
-import { type InAppBrowserInfo, type SpeechState, stopSpeech } from '@/lib/speech';
+import { stopSpeech } from '@/lib/speech';
 import type { TextScale } from '@/lib/textScale';
 import type { CategoryId, PhraseWithCategory, TripFilter } from '@/types/phrase';
 
@@ -39,8 +39,6 @@ export interface ScenarioModalProps {
   bookmarkSet: Set<string>;
   speechSupported: boolean;
   activeSpeechKey: string | null;
-  speechState: SpeechState;
-  inAppInfo: InAppBrowserInfo;
   onToggleBookmark: (phraseId: string) => void;
   onShowBigText: (phrase: PhraseWithCategory, swapIndex: number | null) => void;
   onStartQuiz: (title: string, items: QuizItem[]) => void;
@@ -83,8 +81,6 @@ function ScenarioDialog({
   bookmarkSet,
   speechSupported,
   activeSpeechKey,
-  speechState,
-  inAppInfo,
   onToggleBookmark,
   onShowBigText,
   onStartQuiz,
@@ -257,13 +253,6 @@ function ScenarioDialog({
               isBookmarked={bookmarkSet.has(currentStep.phrase.id)}
               speechSupported={speechSupported}
               activeSpeechKey={activeSpeechKey}
-              speechError={
-                speechState.errorOwner === currentStep.phrase.id ? speechState.errorMessage : null
-              }
-              speechHint={
-                speechState.hintOwner === currentStep.phrase.id ? speechState.hintMessage : null
-              }
-              inAppInfo={inAppInfo}
               onToggleBookmark={onToggleBookmark}
               onShowBigText={onShowBigText}
             />

@@ -1,19 +1,17 @@
 'use client';
 
-import { Check, Copy, ExternalLink, Square, Volume2, X } from 'lucide-react';
+import { Square, Volume2, X } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ChunkDisplay } from '@/components/ChunkDisplay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  buildExternalBrowserUrl,
   INITIAL_SPEECH_STATE,
   isSpeechSupported,
   readSpeechStateSnapshot,
   speakJapanese,
   stopSpeech,
   subscribeSpeech,
-  type InAppBrowserInfo,
 } from '@/lib/speech';
 import { cn } from '@/lib/utils';
 import {
@@ -29,14 +27,12 @@ import type { PhraseWithCategory } from '@/types/phrase';
 export interface BigTextModalProps {
   phrase: PhraseWithCategory | null;
   initialSwapIndex?: number | null;
-  inAppInfo?: InAppBrowserInfo;
   onClose: () => void;
 }
 
 export function BigTextModal({
   phrase,
   initialSwapIndex = null,
-  inAppInfo,
   onClose,
 }: BigTextModalProps) {
   useEffect(() => {
@@ -97,7 +93,6 @@ export function BigTextModal({
       key={`${phrase.id}:${initialSwapIndex ?? 'base'}`}
       phrase={phrase}
       initialSwapIndex={initialSwapIndex}
-      inAppInfo={inAppInfo}
       onClose={onClose}
     />
   );
@@ -106,15 +101,13 @@ export function BigTextModal({
 interface BigTextDialogProps {
   phrase: PhraseWithCategory;
   initialSwapIndex: number | null;
-  inAppInfo?: InAppBrowserInfo;
   onClose: () => void;
 }
 
-function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigTextDialogProps) {
+function BigTextDialog({ phrase, initialSwapIndex, onClose }: BigTextDialogProps) {
   const [showSpacing, setShowSpacing] = useState(false);
   const [showPause, setShowPause] = useState(false);
   const [showFurigana, setShowFurigana] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(initialSwapIndex);
   const speechSupported = useSyncExternalStore(subscribeSpeech, isSpeechSupported, () => false);
   const speechState = useSyncExternalStore(
@@ -133,26 +126,6 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
 
   const speechKey = `${phrase.id}:modal`;
   const isSpeaking = speechState.activeKey === speechKey;
-  const speechError = speechState.errorOwner === phrase.id ? speechState.errorMessage : null;
-  const speechHint = speechState.hintOwner === phrase.id ? speechState.hintMessage : null;
-
-  async function handleCopyPageUrl() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedUrl(true);
-      window.setTimeout(() => setCopiedUrl(false), 1800);
-    } catch {
-      setCopiedUrl(false);
-    }
-  }
-
-  function handleOpenExternalBrowser() {
-    if (!inAppInfo) return;
-    const externalUrl = buildExternalBrowserUrl(window.location.href, inAppInfo);
-    if (externalUrl) {
-      window.location.href = externalUrl;
-    }
-  }
 
   function handleClose() {
     stopSpeech();
@@ -282,52 +255,6 @@ function BigTextDialog({ phrase, initialSwapIndex, inAppInfo, onClose }: BigText
             </button>
           )}
         </div>
-
-        {!speechError && speechHint && (
-          <p className="mx-auto max-w-xl rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-xs leading-relaxed text-neutral-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
-            {speechHint}
-          </p>
-        )}
-
-        {speechError && (
-          <div className="mx-auto max-w-xl space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-            <p>{speechError}</p>
-            {inAppInfo?.isInApp && (
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {inAppInfo.canOpenExternal && (
-                  <button
-                    type="button"
-                    onClick={handleOpenExternalBrowser}
-                    className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    {inAppInfo.isKakaoTalk ? '외부 브라우저로 열기' : 'Chrome으로 열기'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleCopyPageUrl}
-                  className="inline-flex min-h-8 touch-manipulation items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-neutral-800"
-                >
-                  {copiedUrl ? (
-                    <>
-                      <Check
-                        className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
-                        aria-hidden="true"
-                      />
-                      복사됨
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      주소 복사
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
 
         <div className="space-y-1 text-center">
           <p className="text-base font-semibold text-neutral-950 dark:text-neutral-50 sm:text-lg">

@@ -6,7 +6,7 @@ import { TipText } from '@/components/TipText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CHEATSHEET_TABS, type CheatsheetTabId } from '@/lib/cheatsheet';
-import { speakJapanese, type SpeechState, stopSpeech } from '@/lib/speech';
+import { speakJapanese, stopSpeech } from '@/lib/speech';
 import { cn } from '@/lib/utils';
 import { needsFurigana } from '@/lib/wakachi';
 
@@ -19,7 +19,6 @@ export interface CheatsheetModalProps {
   pronunciationFirst?: boolean;
   speechSupported: boolean;
   activeSpeechKey: string | null;
-  speechState: SpeechState;
   onClose: () => void;
 }
 
@@ -32,7 +31,6 @@ export function CheatsheetModal({
   pronunciationFirst = false,
   speechSupported,
   activeSpeechKey,
-  speechState,
   onClose,
 }: CheatsheetModalProps) {
   const [activeTabId, setActiveTabId] = useState<CheatsheetTabId>('people');
@@ -56,8 +54,6 @@ export function CheatsheetModal({
   }
 
   const activeTab = CHEATSHEET_TABS.find((tab) => tab.id === activeTabId) ?? CHEATSHEET_TABS[0];
-  const speechError = speechState.errorOwner === 'cheatsheet' ? speechState.errorMessage : null;
-  const speechHint = speechState.hintOwner === 'cheatsheet' ? speechState.hintMessage : null;
 
   function handleClose() {
     stopSpeech();
@@ -76,14 +72,17 @@ export function CheatsheetModal({
         className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-neutral-200 bg-white p-5 text-neutral-950 shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-50 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Hash className="h-5 w-5 text-neutral-700 dark:text-neutral-300" aria-hidden="true" />
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <Hash
+              className="mt-0.5 h-5 w-5 shrink-0 text-neutral-700 dark:text-neutral-300"
+              aria-hidden="true"
+            />
             <div>
               <h2 className="text-lg font-semibold leading-tight">숫자 / 가격 / 시간표</h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {speechSupported
-                  ? '항목을 탭하면 바로 일본어 발음을 들을 수 있습니다.'
+                  ? '항목을 탭하면 발음이 재생됩니다. 무음 해제와 음량을 확인해 주세요.'
                   : '현지에서 자주 헷갈리는 수 세기와 불규칙 발음 모음입니다.'}
               </p>
             </div>
@@ -120,17 +119,6 @@ export function CheatsheetModal({
               );
             })}
           </div>
-
-          {!speechError && speechHint && (
-            <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
-              {speechHint}
-            </p>
-          )}
-          {speechError && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-              {speechError}
-            </p>
-          )}
 
           {activeTab.sections.map((section) => (
             <div key={section.title} className="space-y-2">
