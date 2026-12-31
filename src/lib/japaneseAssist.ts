@@ -322,7 +322,7 @@ function hasInlineFurigana(text: string): boolean {
   return INLINE_FURIGANA_PATTERN.test(text);
 }
 
-export function splitMixedSingleLine(line: string): string[] {
+function splitMixedSingleLine(line: string): string[] {
   const hasJa = KANA_CHAR_PATTERN.test(line) || KANJI_PATTERN.test(line);
   const hasKo = HANGUL_CHAR_PATTERN.test(line);
   if (!hasJa || !hasKo) {
@@ -384,7 +384,7 @@ function classifySmartLine(line: string): 'jp' | 'ko' {
     : 'ko';
 }
 
-export function looksLikeKoreanPronunciation(line: string): boolean {
+function looksLikeKoreanPronunciation(line: string): boolean {
   const trimmed = line.trim();
   if (!trimmed) {
     return false;
